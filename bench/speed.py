@@ -27,6 +27,9 @@ ap.add_argument("--port", type=int, default=18080)
 ap.add_argument("--temp", type=float, default=1.0)
 ap.add_argument("--reps", type=int, default=3)
 a = ap.parse_args()
+HEADERS = {"Content-Type": "application/json"}
+if os.environ.get("NC_KEY"):                             # the API key, needed when the server is open to the network
+    HEADERS["Authorization"] = "Bearer " + os.environ["NC_KEY"]
 SAMPLING = {"temperature": 0} if a.temp == 0 else {"temperature": a.temp, "top_p": 1.0, "min_p": 0.005}
 
 
@@ -35,7 +38,7 @@ def run(effort, max_tokens, prompt):
             "reasoning_effort": effort, **SAMPLING}
     c = http.client.HTTPConnection(a.host, a.port, timeout=900)
     t0 = time.perf_counter()
-    c.request("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+    c.request("POST", "/v1/chat/completions", json.dumps(body), HEADERS)
     r = c.getresponse()
     raw = r.read()
     c.close()

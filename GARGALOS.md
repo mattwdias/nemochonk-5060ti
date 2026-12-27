@@ -2,7 +2,7 @@
 
 O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **Nada aqui foi medido nesta máquina ainda.** "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
 
-**Regra:** não trocar inteligência por velocidade. O build padrão é o IQ3_XXS. O IQ2_S é o plano B se faltar RAM, e nada abaixo dele.
+**Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S em 256K no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S.
 
 ## Ponto de partida
 
@@ -12,15 +12,16 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 | Velocidade da RAM | DDR4 a 2400 (kit de 3200, XMP desligado) | 3200 |
 | Processador | Ryzen 5 5500, PCIe 3.0 | Ryzen 5 5600 ou outro com PCIe 4.0 |
 | Placa | RTX 5060 Ti 16 GB, x8 | a mesma |
-| Overclock da GPU | memória a +2000 | o maior valor estável (teste 8) |
+| Overclock da GPU | memória a +2000 no Windows; no Linux precisa ser refeito | o maior valor estável (teste 8) |
 | Disco | SSD SATA | só importa se faltar RAM |
 
 **Estimativa com 32 GB e janela de 256K, sem contar o overclock da GPU:**
 
 | Build | Conversa curta | 200K ou mais preenchidos |
 |---|---|---|
-| **IQ3_XXS (padrão)** | 45 a 70 tok/s | 28 a 48 tok/s |
-| IQ2_S (plano B) | 50 a 80 tok/s | 30 a 55 tok/s |
+| **IQ3_S (padrão)** | 40 a 65 tok/s | 25 a 45 tok/s |
+| IQ3_XXS (plano B) | 45 a 70 tok/s | 28 a 48 tok/s |
+| IQ2_S | 50 a 80 tok/s | 30 a 55 tok/s |
 
 ## Resumo
 
@@ -33,30 +34,30 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 | 5 | Contexto cheio | conversas novas, compactar histórico | grátis | a medir |
 | 6 | Leitura do prompt | reaproveitar o cache | grátis | a medir |
 | 7 | VRAM: os experts não cabem todos | placa de 24 GB ou mais | alto | último recurso |
-| 8 | Banda da VRAM | overclock da memória da GPU | grátis | já em +2000, falta validar |
-| 9 | Sistema operacional | Linux sem interface gráfica | grátis, dá trabalho | a testar depois do XMP |
+| 8 | Banda da VRAM | overclock da memória da GPU | grátis | +2000 no Windows; refazer e validar no Linux |
+| 9 | Sistema operacional | Linux sem interface gráfica | grátis, dá trabalho | **escolhido como padrão**; falta medir |
 
 ## Os gargalos
 
 ### 1. Falta de RAM
 
-Pelo planejador do Strata 0.2.44 (placa de 16 GB, IQ3_XXS, 256K, sem visão), com 16 GB de RAM **13,4 GiB de experts são lidos do SSD**. Com 32 GB, nada.
+Pelo planejador do Strata 0.2.44 (placa de 16 GB, IQ3_S, 256K, sem visão), com 16 GB de RAM **16,2 GiB de experts são lidos do SSD**. Com 32 GB e 28,5 GiB livres, nada.
 
-- **Confirmar:** o plano do `check-nemochonk.bat` não avisa sobre SSD, e o disco fica parado no Gerenciador de Tarefas enquanto o modelo escreve.
+- **Confirmar:** o plano do `check` não avisa sobre SSD, e o disco fica parado no Gerenciador de Tarefas enquanto o modelo escreve.
 
 ### 2. Banda da RAM
 
 Os experts que não cabem na placa ficam na RAM. De 2400 para 3200 a banda teórica sobe 33% (38,4 → 51,2 GB/s em canal duplo). O ganho em tok/s deve ser menor que isso.
 
 - **Mudar:** ligar XMP/DOCP na BIOS. Com pentes de kits diferentes pode não estabilizar em 3200; nesse caso, tentar 3000 ou 2933.
-- **Confirmar:** o `check-nemochonk.bat` mostra a velocidade e o número de pentes. Rode um teste de memória antes de confiar no resultado.
+- **Confirmar:** o `check` mostra a velocidade e o número de pentes. Rode um teste de memória antes de confiar no resultado.
 
 ### 3. RAM livre apertada
 
-O IQ3_XXS em 256K usa cerca de 24,3 GiB de RAM. Na simulação, com 24 GiB livres 1,1 GiB já ia para o SSD; com 26, nada. O IQ2_S usa 21,6 GiB e pede 23 livres.
+O IQ3_S em 256K usa cerca de 26 GiB de RAM. Na simulação, com 27 GiB livres cerca de 1 GiB já ia para o SSD; com 28,5, nada. O IQ3_XXS pede 26 livres e o IQ2_S, 23.
 
-- **Mudar:** `start-nemochonk.bat -StopWsl`, fechar o navegador e, se preciso, `$ExtraArgs = @('--set', 'conversation-cache-mib=0')`. Desligar esse cache libera RAM, mas pode obrigar o modelo a reler conversas ao alternar entre elas.
-- **Se não der:** volte para o IQ2_S.
+- **Mudar:** Linux sem interface gráfica (item 9), harness em outro computador e, se preciso, `NC_EXTRA="--set conversation-cache-mib=0"` em `~/.config/nemochonk.env`. No Windows: `start-nemochonk.bat -StopWsl` e navegador fechado. Desligar esse cache libera RAM, mas pode obrigar o modelo a reler conversas ao alternar entre elas.
+- **Se não der:** desça para o IQ3_XXS.
 - **Confirmar:** mesma velocidade com e sem o cache significa que a RAM não era o limite.
 
 ### 4. Banda do PCIe
@@ -89,11 +90,11 @@ Publicado em 64K: 1.364 a 1.550 tok/s na 5060 Ti e 785 a 1.256 na 4070 Ti Super 
 
 ### 7. VRAM
 
-É a causa de fundo: o modelo tem 37 GB e a placa, 16. Mais VRAM deve dar o maior salto, e também é o mais caro. Só avaliar depois dos outros.
+É a causa de fundo: o modelo tem 40 GB e a placa, 16. Mais VRAM deve dar o maior salto, e também é o mais caro. Só avaliar depois dos outros.
 
 ### 8. Banda da VRAM (overclock da memória da GPU)
 
-A placa já roda com **+2000 na memória**. Se for o valor do MSI Afterburner, a banda vai de ~448 para ~512 GB/s (+14%). No Muse e no Qwen4 quase tudo roda na VRAM. Aqui, o overclock só acelera a parte que está na placa: a estimativa é de **3 a 8% em tok/s**, menos que a variação entre rodadas. Deve render mais depois dos itens 2 e 4.
+No Windows, a placa roda com **+2000 na memória**; no Linux o teste começa em 0. Se for o valor do MSI Afterburner, a banda vai de ~448 para ~512 GB/s (+14%). No Muse e no Qwen4 quase tudo roda na VRAM. Aqui, o overclock só acelera a parte que está na placa: a estimativa é de **3 a 8% em tok/s**, menos que a variação entre rodadas. Deve render mais depois dos itens 2 e 4.
 
 - **Risco:** overclock de memória alto demais pode deixar mais lento sem travar, porque a placa corrige ou repete transferências com erro.
 - **Medir:** `speed.py` com 0, +1000 e +2000, pelo menos duas vezes cada. Se +2000 não ganhar de +1000, fique com o menor.
@@ -104,13 +105,14 @@ A placa já roda com **+2000 na memória**. Se for o valor do MSI Afterburner, a
 
 Não achamos teste do NemoChonk na mesma máquina nos dois sistemas. O ganho esperado é pequeno a moderado, por três motivos:
 
-- **Mais RAM livre**, o que mais importa para o IQ3_XXS, que pede 26 GB.
+- **Mais RAM livre**, o que mais importa para o IQ3_S, que pede 28,5 GiB.
 - **Mais VRAM livre:** o Ryzen 5 5500 não tem vídeo integrado, então o desktop ocupa a memória da 5060 Ti.
 - **Driver:** no Windows, cada operação na fila de cópias para a placa tem um custo extra. A documentação do Strata cita ~84 µs em um caso.
 
 WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM e do PCIe não muda.
 
-- **Mudar:** dual boot, de preferência num SSD separado. Faça backup antes de mexer em partições.
+- **Overclock:** o MSI Afterburner não existe no Linux. Refaça com outra ferramenta, como o LACT, começando de zero e subindo aos poucos. O valor pode usar outra escala: +2000 no Afterburner pode aparecer como +4000 (não confirmado).
+- **Mudar:** Ubuntu Server 24.04 com `scripts/linux/install.sh`, de preferência num SSD separado. Faça backup antes de mexer em partições.
 - **Medir:** mesmo build, mesma janela e mesmos benchmarks. Refaça também a medição com o mesmo overclock da GPU, ou com zero nos dois sistemas.
 
 ## O que já descartamos
@@ -122,16 +124,14 @@ WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM 
 | **EXL3 3.16 bpw** | Boa qualidade, mas são 41,3 GiB: o autor indica 64 GB de RAM ou mais |
 | **Reduzir a janela para 128K** | Libera só ~1,4 GiB |
 
-**IQ3_S (DeepSWE 69,9):** só 0,9 ponto acima do IQ3_XXS e fica no limite da RAM em 256K (26,9 GiB, mais 0,2 no SSD). Só valeria tentar num Linux sem interface gráfica.
-
 ## Como testar
 
 1. Mude **uma coisa por vez**.
 2. Rode os dois benchmarks, com um nome que diga o que mudou:
 
-```powershell
-python bench\speed.py "iq3_xxs 256k ddr4-2400 pcie3 vram+2000"
-python bench\filled.py "iq3_xxs 256k ddr4-2400 pcie3 vram+2000"
+```bash
+python3 bench/speed.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
+python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 ```
 
 3. Anote na tabela. Rodadas iguais variam uns 10 a 15%: **só conta como efetivo o que passar disso** e se repetir numa segunda rodada.
@@ -140,14 +140,14 @@ python bench\filled.py "iq3_xxs 256k ddr4-2400 pcie3 vram+2000"
 
 | Data | Configuração | Código | Raciocínio | Prosa | Código com 200K | Leitura com 200K | Efetivo? |
 |---|---|---|---|---|---|---|---|
-| | 1. Base: 32 GB, 2400, PCIe 3.0, VRAM +2000, IQ3_XXS 256K | | | | | | referência |
+| | 1. Base: Linux, 32 GB, 2400, PCIe 3.0, VRAM em 0, IQ3_S 256K | | | | | | referência |
 | | 1a. Base com VRAM +1000 | | | | | | |
-| | 1b. Base com VRAM em 0 | | | | | | |
+| | 1b. Base com VRAM +2000 | | | | | | |
 | | 2. + XMP 3200 | | | | | | |
 | | 3. + cache de conversas desligado | | | | | | |
 | | 4. + processador com PCIe 4.0 | | | | | | |
-| | 5. IQ2_S com a melhor configuração | | | | | | |
-| | 6. Linux sem interface, IQ3_XXS com a melhor configuração | | | | | | |
+| | 5. IQ3_XXS com a melhor configuração | | | | | | |
+| | 6. Windows, IQ3_XXS com a melhor configuração | | | | | | |
 
 ## Fontes
 

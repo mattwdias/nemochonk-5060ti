@@ -16,6 +16,9 @@ ap.add_argument("--gen", type=int, default=600, help="tokens to write in each an
 ap.add_argument("--host", default="127.0.0.1")
 ap.add_argument("--port", type=int, default=18080)
 a = ap.parse_args()
+HEADERS = {"Content-Type": "application/json"}
+if os.environ.get("NC_KEY"):                             # the API key, needed when the server is open to the network
+    HEADERS["Authorization"] = "Bearer " + os.environ["NC_KEY"]
 
 ASK = {"code": "Ignore the notes above. Write a complete Python 3 module lru.py implementing a thread-safe LRU cache class with "
                "get/put/delete, type hints and docstrings, followed by a unittest test class. Output only the code in one block.",
@@ -28,7 +31,7 @@ W = ("river stone market window silver garden bridge letter engine forest candle
 def post(path, body):
     c = http.client.HTTPConnection(a.host, a.port, timeout=7200)
     try:
-        c.request("POST", path, json.dumps(body), {"Content-Type": "application/json"})
+        c.request("POST", path, json.dumps(body), HEADERS)
         r = c.getresponse()
         raw = r.read()
     finally:
