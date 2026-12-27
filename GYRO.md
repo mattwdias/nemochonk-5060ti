@@ -9,12 +9,16 @@ O **Gyro-M** (27,4 GB) é a opção experimental deste repositório; o padrão �
 | | 16 GB | 32 GB |
 |---|---|---|
 | Para que serve | **ver funcionando** e conferir as respostas | **uso real** e comparação com o IQ3_S |
-| RAM livre necessária | ~14 GiB, no limite | ~26 GiB |
+| RAM livre necessária | ~14,5 GiB, no limite | ~26 GiB |
 | O que fica na RAM | só os experts que não couberam na placa | todos os experts |
 | Experts fora da placa | sempre no processador | podem ser calculados na placa |
-| Contexto | 64K | 256K |
-| Speculative decoding (MTP) | desligado, para caber | ligado |
+| Contexto | 256K | 256K |
+| Speculative decoding (MTP) | desligado: não cabe | ligado |
 | Prompt longo | **muito lento** | lido na placa |
+
+**256K com 16 GB:** a janela vazia custa pouco (~0,2 GiB), e cheia ocupa mais ~0,6 GiB de RAM. Mas encher é inviável nesse modo, porque a leitura do prompt é muito lenta.
+
+**MTP com 16 GB:** pede mais ~1,7 GiB, e o Gyro-M já está no limite. O Gyro-S teria espaço, mas não funciona com o MTP. O que dá para tentar é `NC_DRAFT=lookup`, que não usa arquivo extra e ajuda quando a resposta repete o prompt.
 
 **A velocidade com 16 GB não diz como vai ficar com 32 GB.** Não use para decidir entre o Gyro-M e o IQ3_S.
 
@@ -41,16 +45,16 @@ Confira o modo e a RAM livre:
 ./scripts/linux/check.sh
 ```
 
-Deve aparecer `Gyro-M (modo de 16 GB)`. Feche todo o resto: o Gyro-M só liga com **14 GiB livres**.
+Deve aparecer `Gyro-M (modo de 16 GB)`. Feche todo o resto: o Gyro-M só liga com **14,5 GiB livres**.
 
-**Se faltar RAM ou o motor cair ao carregar, use o Gyro-S** (23,2 GB, pede ~10,5 GiB livres, um pouco menos fiel). Ele baixa outro arquivo e precisa de mais 24 GB de disco:
+**Se faltar RAM ou o motor cair ao carregar, use o Gyro-S** (23,2 GB, pede ~11,5 GiB livres, um pouco menos fiel). Ele baixa outro arquivo e precisa de mais 24 GB de disco:
 
 ```bash
 echo 'NC_GYRO=S' >> ~/.config/nemochonk.env
 ./scripts/linux/start.sh --restart
 ```
 
-Comece com prompts curtos. Com esse caminho no processador, um notebook com RTX 4090 levou 134 s para ler 22 mil tokens. Harness costuma mandar prompts grandes logo na primeira mensagem, então deixe-o para os 32 GB. Para mudar a janela, use `NC_CONTEXT_16=32k` ou `128k` no mesmo arquivo.
+Comece com prompts curtos. Com esse caminho no processador, um notebook com RTX 4090 levou 134 s para ler 22 mil tokens. Harness costuma mandar prompts grandes logo na primeira mensagem, então deixe-o para os 32 GB. Se faltar pouca RAM, `NC_CONTEXT=64k` no mesmo arquivo alivia um pouco.
 
 ## 4. Com 32 GB de RAM
 
@@ -60,7 +64,7 @@ Instalado o segundo pente, ligue o XMP na BIOS. Se tinha passado para o Gyro-S, 
 ./scripts/linux/start.sh --restart
 ```
 
-O modo muda sozinho: 256K, MTP ligado (baixa mais 1,8 GB) e leitura do prompt na placa. Confira com o `check.sh`, que deve mostrar `modo de 32 GB`.
+O modo muda sozinho: MTP ligado (baixa mais 1,8 GB) e leitura do prompt na placa. Confira com o `check.sh`, que deve mostrar `modo de 32 GB`.
 
 Faça os testes nesta ordem, mudando uma linha do arquivo por vez e religando com `--restart`:
 
@@ -77,10 +81,10 @@ O porquê de cada um está em [GARGALOS.md](GARGALOS.md).
 ```bash
 ./scripts/linux/start.sh     # liga
 ./scripts/linux/stop.sh      # desliga
-python3 bench/speed.py "gyro-m 16gb 64k"       # nos 32 GB: "gyro-m mtp 32gb 256k"
+python3 bench/speed.py "gyro-m 16gb 256k"       # nos 32 GB: "gyro-m mtp 32gb 256k"
 ```
 
-Com 32 GB, rode também o `bench/filled.py`, que enche o contexto até 200K. **Não rode com 16 GB:** passa da janela.
+Com 32 GB, rode também o `bench/filled.py`, que enche o contexto até 200K. **Não rode com 16 GB:** a leitura demoraria demais.
 
 Depois de alguns minutos de uso, religue com `--restart`: o motor passa a carregar primeiro os experts que você mais usa.
 

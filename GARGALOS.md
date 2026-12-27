@@ -195,7 +195,7 @@ python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 | | 5. IQ3_XXS com a melhor configuração | | | | | | |
 | | 6. Windows, IQ3_XXS com a melhor configuração | | | | | | |
 | | 7. Basalt, EXL3 2.18 256K, comparar com a base | | | | | | |
-| | 0. Gyro-M no modo de 16 GB, 64K (não comparar com os outros) | | | | | | |
+| | 0. Gyro-M no modo de 16 GB, 256K (não comparar com os outros) | | | | | | |
 | | 8a. Gyro-M com MTP, 32 GB, comparar com a base | | | | | | |
 | | 8b. Gyro-M com `STRATA_NC_COLD_GPU=1` | | | | | | |
 | | 8c. Gyro-M com `NC_DRAFT=off` | | | | | | |

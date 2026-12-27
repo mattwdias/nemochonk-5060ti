@@ -18,7 +18,6 @@ if [ -z "${NC_GYRO_RAM:-}" ]; then
   NC_GYRO_RAM="$(awk '/^MemTotal/ {print ($2 / 1048576 < 24) ? 16 : 32}' /proc/meminfo)"
 fi
 if [ "$NC_ENGINE" = gyro ] && [ "$NC_GYRO_RAM" = 16 ]; then
-  NC_CONTEXT="${NC_CONTEXT_16:-64k}"         # in the 16 GB mode the window is its own setting
   GY_CHUNK=1024
   STRATA_PCIE_COLD_PREFILL=0                 # not available in this mode, so do not reserve memory for it
 else
@@ -54,7 +53,7 @@ NC_ACCESS="${NC_ACCESS:-local}"              # strata only: lan = the home netwo
 # Free RAM needed. gyro: our own sum (experts in RAM + MTP, embeddings, context), not measured.
 # strata: its planner says 28.5 for IQ3_S, 26 for IQ3_XXS, 23 for IQ2_S.
 if [ "$NC_ENGINE" = gyro ]; then
-  case "$NC_GYRO$NC_GYRO_RAM" in M16) gy_min=14 ;; S16) gy_min=10.5 ;; S*) gy_min=21 ;; *) gy_min=26 ;; esac
+  case "$NC_GYRO$NC_GYRO_RAM" in M16) gy_min=14.5 ;; S16) gy_min=11.5 ;; S*) gy_min=21 ;; *) gy_min=26 ;; esac
   NC_MIN_FREE_GIB="${NC_MIN_FREE_GIB:-$gy_min}"; NC_NAME="Gyro-$NC_GYRO (modo de $NC_GYRO_RAM GB)"
 else
   NC_MIN_FREE_GIB="${NC_MIN_FREE_GIB:-28.5}"; NC_NAME="$NC_BUILD"
