@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+bench/*.jsonl
+scripts/windows/config.local.ps1
+.DS_Store
