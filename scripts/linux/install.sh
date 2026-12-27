@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Sets up everything on a fresh Ubuntu Server 24.04: NVIDIA driver, Strata, the model (~40 GB) and start at boot.
+# Sets up everything on a fresh Ubuntu Server 24.04: NVIDIA driver, engine, model and start at boot.
+# Default: Gyro-M (~27 GB) + MTP draft on a Strata fork, compiled here. With NC_ENGINE=strata in ~/.config/nemochonk.env:
+# IQ3_S (~40 GB) on the official Strata.
 # Run it as your normal user. It is safe to run again: finished steps are skipped.
 #   ./scripts/linux/install.sh             # API on this PC only
-#   ./scripts/linux/install.sh --lan       # API on the home network too, with a key (harness on another computer)
+#   ./scripts/linux/install.sh --lan       # official Strata only: API on the home network too, with a key
 #   ./scripts/linux/install.sh --no-boot   # do not start the model when the PC boots
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,7 +14,8 @@ DRIVER=620-server-open   # RTX 50 needs the "open" kernel modules; Ubuntu ships 
 boot=1
 for a in "$@"; do
   case "$a" in
-    --lan) NC_ACCESS=lan; mkdir -p "$(dirname "$NC_ENV")"; touch "$NC_ENV"
+    --lan) [ "$NC_ENGINE" = strata ] || die "o servidor do Gyro nao tem chave de API, entao so atende este PC. De outro computador, use o tunel SSH que o start.sh mostra."
+           NC_ACCESS=lan; mkdir -p "$(dirname "$NC_ENV")"; touch "$NC_ENV"
            grep -q '^NC_ACCESS=' "$NC_ENV" && sed -i 's/^NC_ACCESS=.*/NC_ACCESS=lan/' "$NC_ENV" || echo 'NC_ACCESS=lan' >> "$NC_ENV" ;;
     --no-boot) boot=0 ;;
     *) die "opcao desconhecida: $a" ;;
@@ -24,9 +27,11 @@ done
 [ "$ID $VERSION_ID" = "ubuntu 24.04" ] || die "este script e para Ubuntu 24.04 (aqui: $ID ${VERSION_ID:-?})"
 ! grep -qi microsoft /proc/version || die "isto e WSL2: instale o Ubuntu direto no PC"
 
+if [ "$NC_ENGINE" = gyro ]; then need=40; have="$GY_HOME/models/$GY_MODEL"; else need=55; have="$HOME/.local/share/strata"; fi
+if [ -n "$NC_DATA_DIR" ]; then mkdir -p "$NC_DATA_DIR"; fi
 avail="$(df -BG --output=avail "${NC_DATA_DIR:-$HOME}" | tail -1 | tr -dc 0-9)"
-if [ "$avail" -lt 55 ] && [ ! -d "$HOME/.local/share/strata" ]; then
-  die "so ha $avail GB livres e sao precisos uns 55. No Ubuntu Server o instalador pode deixar parte do disco sem usar (LVM)."
+if [ "$avail" -lt "$need" ] && [ ! -e "$have" ]; then
+  die "so ha $avail GB livres e sao precisos uns $need. No Ubuntu Server o instalador pode deixar parte do disco sem usar (LVM)."
 fi
 
 echo "== 1/4 Pacotes basicos"
@@ -58,23 +63,61 @@ case "$v" in
 esac
 echo "driver $v"
 
-echo "== 3/4 Strata"
-if ! command -v strata >/dev/null; then
-  tmp="$(mktemp -d)"
-  curl -fsSL --connect-timeout 15 --max-time 120 -o "$tmp/install.sh" \
-    https://github.com/Niko1221/Strata/releases/latest/download/install.sh
-  sh "$tmp/install.sh"
-  rm -rf "$tmp"
-fi
-need_strata
+install_gyro() {
+  [ -x "$GY_BIN" ] && return 0
+  local cuda=/usr/local/cuda-13.0 origin=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64 src jobs tmp
+  if [ ! -x "$cuda/bin/nvcc" ] || [ ! -e "$cuda/include/cublas_v2.h" ]; then
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/key.gpg" "$origin/cuda-archive-keyring.gpg"
+    echo "25100d6f2eccaee7d6719a70e3c0c6145064aa9edc2c32148f693ac4c524a376  $tmp/key.gpg" | sha256sum -c --quiet || die "a chave do repositorio da NVIDIA mudou: confira antes de continuar"
+    sudo install -m 644 "$tmp/key.gpg" /usr/share/keyrings/cuda-archive-keyring.gpg
+    rm -rf "$tmp"
+    echo "deb [signed-by=/usr/share/keyrings/cuda-archive-keyring.gpg] $origin/ /" | sudo tee /etc/apt/sources.list.d/cuda-nemochonk.list >/dev/null
+    # Low priority: only the compiler comes from here, the driver stays with Ubuntu.
+    printf 'Package: *\nPin: origin developer.download.nvidia.com\nPin-Priority: 100\n' | sudo tee /etc/apt/preferences.d/cuda-nemochonk >/dev/null
+    sudo apt-get update -qq
+    sudo apt-get install -y cuda-nvcc-13-0 cuda-cudart-dev-13-0 libcublas-dev-13-0
+  fi
+  sudo apt-get install -y -qq build-essential cmake ninja-build
+  src="$GY_HOME/src"
+  mkdir -p "$src"
+  git -C "$src" init -q
+  git -C "$src" fetch -q --depth 1 "$GY_REPO" "$GY_COMMIT"
+  git -C "$src" checkout -q --detach FETCH_HEAD
+  jobs="$(awk -v f="$(free_gib)" -v c="$(nproc)" 'BEGIN {j = int(f / 3); if (j > c) j = c; if (j < 1) j = 1; print j}')"
+  echo "Compilando o motor para a RTX 50 (pode demorar)"
+  python3 "$src/tools/build_engines.py" "$GY_HOME/engine/new" --arch 120 --cuda "$cuda" --only strata-nemochonk -j "$jobs"
+  echo "Testando o motor nesta placa"
+  "$src/build-nemochonk/nc_unit_test" >"$GY_HOME/unit-test.log" 2>&1 || {
+    tail -n 20 "$GY_HOME/unit-test.log" >&2
+    die "o motor compilou, mas falhou no proprio teste nesta placa. Log: $GY_HOME/unit-test.log. Alternativa: NC_ENGINE=strata em $NC_ENV"
+  }
+  mkdir -p "$(dirname "$GY_BIN")"
+  mv "$GY_HOME/engine/new/strata-nemochonk" "$GY_BIN"
+}
 
-echo "== 4/4 Modelo $NC_BUILD"
+if [ "$NC_ENGINE" = gyro ]; then
+  echo "== 3/4 Motor do Gyro (fork do Strata)"
+  install_gyro
+else
+  echo "== 3/4 Strata"
+  if ! command -v strata >/dev/null; then
+    tmp="$(mktemp -d)"
+    curl -fsSL --connect-timeout 15 --max-time 120 -o "$tmp/install.sh" \
+      https://github.com/Niko1221/Strata/releases/latest/download/install.sh
+    sh "$tmp/install.sh"
+    rm -rf "$tmp"
+  fi
+  need_strata
+fi
+
+echo "== 4/4 Modelo $NC_NAME"
 "$here/start.sh"
 
 if [ "$boot" = 1 ]; then
   sudo tee /etc/systemd/system/nemochonk.service >/dev/null <<UNIT
 [Unit]
-Description=NemoChonk Nano 95B (Strata)
+Description=NemoChonk Nano 95B
 Wants=network-online.target
 After=network-online.target nvidia-persistenced.service
 

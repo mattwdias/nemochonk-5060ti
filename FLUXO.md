@@ -1,6 +1,6 @@
 # Fluxo de trabalho: precisão primeiro
 
-Como usar o NemoChonk Nano 95B (IQ3_S) para programar neste PC. A prioridade é **acertar**, mesmo que demore. O fluxo é uma proposta: ainda não foi testado com este modelo nesta máquina.
+Como usar o NemoChonk Nano 95B (Gyro-M) para programar neste PC. A prioridade é **acertar**, mesmo que demore. O fluxo é uma proposta: ainda não foi testado com este modelo nesta máquina.
 
 ## Qual modelo usar
 
@@ -21,8 +21,8 @@ Só para gerar 50 mil tokens, contando o raciocínio. Leitura de arquivos e test
 
 | Modelo | tok/s | Tempo |
 |---|---|---|
-| NemoChonk IQ3_S, conversa curta | 41 a 69 (estimado) | 12 a 20 min |
-| NemoChonk IQ3_S, 200K+ preenchidos | 26 a 48 (estimado) | 17 a 32 min |
+| NemoChonk Gyro-M, conversa curta | 25 a 45 (estimado) | 19 a 33 min |
+| NemoChonk Gyro-M, 200K+ preenchidos | 18 a 35 (estimado) | 24 a 46 min |
 | Qwen4, código | 160 a 200 (medido) | 4 a 5 min |
 
 ## Regras de precisão
