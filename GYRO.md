@@ -18,7 +18,7 @@ O **Gyro-M** (27,4 GB) é a opção experimental deste repositório; o padrão �
 
 **256K com 16 GB:** a janela vazia custa pouco (~0,2 GiB), e cheia ocupa mais ~0,6 GiB de RAM. Mas encher é inviável nesse modo, porque a leitura do prompt é muito lenta.
 
-**MTP com 16 GB:** pede mais ~1,7 GiB, e o Gyro-M já está no limite. O Gyro-S teria espaço, mas não funciona com o MTP. O que dá para tentar é `NC_DRAFT=lookup`, que não usa arquivo extra e ajuda quando a resposta repete o prompt.
+**MTP com 16 GB:** pede mais ~1,7 GiB, e o Gyro-M já está no limite. O Gyro-S teria espaço, mas não funciona com o MTP. A alternativa é o `lookup`, na [seção 3](#3-com-16-gb-de-ram).
 
 **A velocidade com 16 GB não diz como vai ficar com 32 GB.** Não use para decidir entre o Gyro-M e o IQ3_S.
 
@@ -54,11 +54,20 @@ echo 'NC_GYRO=S' >> ~/.config/nemochonk.env
 ./scripts/linux/start.sh --restart
 ```
 
+**Speculative decoding que dá para tentar hoje.** O MTP não cabe em 16 GB, mas o `lookup` não usa arquivo extra. Ele ajuda quando a resposta repete partes do prompt, como ao editar código que você colou:
+
+```bash
+echo 'NC_DRAFT=lookup' >> ~/.config/nemochonk.env
+./scripts/linux/start.sh --restart
+```
+
+Compare com o `bench/speed.py` antes e depois. Para desligar, apague a linha e religue.
+
 Comece com prompts curtos. Com esse caminho no processador, um notebook com RTX 4090 levou 134 s para ler 22 mil tokens. Harness costuma mandar prompts grandes logo na primeira mensagem, então deixe-o para os 32 GB. Se faltar pouca RAM, `NC_CONTEXT=64k` no mesmo arquivo alivia um pouco.
 
 ## 4. Com 32 GB de RAM
 
-Instalado o segundo pente, ligue o XMP na BIOS. Se tinha passado para o Gyro-S, apague a linha `NC_GYRO=S` de `~/.config/nemochonk.env`. Depois:
+Instalado o segundo pente, ligue o XMP na BIOS. Apague de `~/.config/nemochonk.env` as linhas `NC_DRAFT`, `NC_CONTEXT` e `NC_GYRO=S`, se tiver usado alguma: com `NC_DRAFT=lookup` lá, o MTP não liga. Depois:
 
 ```bash
 ./scripts/linux/start.sh --restart
