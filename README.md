@@ -151,6 +151,8 @@ Enquanto o modelo gera texto, confira o PCIe em outro terminal. Com um processad
 nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.width.current --format=csv
 ```
 
+Os gargalos conhecidos, o que vamos testar e a tabela de resultados estão em [GARGALOS.md](GARGALOS.md).
+
 ## Opção rápida: Basalt com EXL3 de 2.18 bpw (experimental)
 
 O [fork do Basalt da abliter8-ai](https://github.com/abliter8-ai/basalt) roda um [pack menor](https://huggingface.co/abliter8-ai/NemoChonk-Nano-95B-A7B-GSQ-RCO-EXL3-Basalt), de 30,4 GiB. Uma 5060 Ti 16 GB fez **120,8 e 138,7 tok/s** com ele, mas com prompts curtos, temperatura 0 e 128K. São menos bits que o IQ2_S, então espere perda de qualidade.

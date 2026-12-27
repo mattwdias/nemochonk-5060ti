@@ -1,0 +1,123 @@
+# Gargalos e melhorias a testar
+
+O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **Nada aqui foi medido nesta máquina ainda.** "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
+
+**Regra:** não trocar inteligência por velocidade. O build padrão continua sendo o IQ2_S, ou um maior.
+
+## Ponto de partida
+
+| Item | Hoje | Alvo |
+|---|---|---|
+| RAM | 16 GB | 32 GB em dois pentes (comprada, falta chegar) |
+| Velocidade da RAM | DDR4 a 2400 (kit de 3200, XMP desligado) | 3200 |
+| Processador | Ryzen 5 5500, PCIe 3.0 | Ryzen 5 5600 ou outro com PCIe 4.0 |
+| Placa | RTX 5060 Ti 16 GB, x8 | a mesma |
+| Disco | SSD SATA | só importa se faltar RAM |
+
+**Estimativa com 32 GB, IQ2_S e janela de 256K:** 50 a 80 tok/s em conversa curta e 30 a 55 com 200K ou mais preenchidos.
+
+## Resumo
+
+| # | Gargalo | Mudança | Custo | Situação |
+|---|---|---|---|---|
+| 1 | Falta RAM: experts lidos do SSD | 16 → 32 GB | já comprada | esperando chegar |
+| 2 | Banda da RAM | ligar XMP/DOCP | grátis | a testar |
+| 3 | RAM livre apertada | fechar WSL2 e programas, cache de conversas | grátis | a testar |
+| 4 | Banda do PCIe | processador com PCIe 4.0 | um processador | só se o teste 4 indicar |
+| 5 | Contexto cheio | conversas novas, compactar histórico | grátis | a medir |
+| 6 | Leitura do prompt | reaproveitar o cache | grátis | a medir |
+| 7 | VRAM: os experts não cabem todos | placa de 24 GB ou mais | alto | último recurso |
+
+## Os gargalos
+
+### 1. Falta de RAM
+
+Pelo planejador do Strata 0.2.44 (placa de 16 GB, IQ2_S, 256K, sem visão), com 16 GB de RAM **10,7 GiB de experts são lidos do SSD**. Com 32 GB, nada.
+
+- **Confirmar:** o plano do `check-nemochonk.bat` não avisa sobre SSD, e o disco fica parado no Gerenciador de Tarefas enquanto o modelo escreve.
+
+### 2. Banda da RAM
+
+Os experts que não cabem na placa ficam na RAM. De 2400 para 3200 a banda teórica sobe 33% (38,4 → 51,2 GB/s em canal duplo). O ganho em tok/s deve ser menor que isso.
+
+- **Mudar:** ligar XMP/DOCP na BIOS. Com pentes de kits diferentes pode não estabilizar em 3200; nesse caso, tentar 3000 ou 2933.
+- **Confirmar:** o `check-nemochonk.bat` mostra a velocidade e o número de pentes. Rode um teste de memória antes de confiar no resultado.
+
+### 3. RAM livre apertada
+
+O IQ2_S em 256K usa cerca de 21,6 GiB de RAM. Na simulação, com 20 GiB livres 2,4 GiB já iam para o SSD; com 23, nada.
+
+- **Mudar:** `start-nemochonk.bat -StopWsl`, fechar o navegador e, se preciso, `$ExtraArgs = @('--set', 'conversation-cache-mib=0')`. Desligar esse cache libera RAM, mas pode obrigar o modelo a reler conversas ao alternar entre elas.
+- **Confirmar:** mesma velocidade com e sem o cache significa que a RAM não era o limite.
+
+### 4. Banda do PCIe
+
+A 5060 Ti usa 8 linhas. O Ryzen 5 5500 só tem PCIe 3.0 (~8 GB/s); com PCIe 4.0 são ~16 GB/s. A B550M já suporta 4.0.
+
+Indício publicado (Strata 0.2.42, 64K): uma 4070 Ti Super em **PCIe 3.0 x8** fez 90,4 tok/s no IQ2_XXS e só 56,2 no IQ3_S, que é maior. A 5060 Ti fez 95,9 e 83,9, mas a versão do PCIe dela não foi informada.
+
+- **Mudar:** Ryzen 5 5600, 5600X, 5700X, 5800X ou 5800X3D. **Não servem:** 5500, 5600G, 5600GT, 5700G e 5700 sem X, todos PCIe 3.0.
+- **Antes de comprar:** medir com os itens 1 a 3 resolvidos e olhar o tráfego com o modelo gerando texto. Se `rxpci` + `txpci` ficar longe de ~7.000 MB/s, o PCIe provavelmente não é o limite.
+
+```powershell
+nvidia-smi dmon -s ut
+nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.width.current --format=csv
+```
+
+### 5. Contexto cheio
+
+O tamanho da **janela** pesa pouco: de 128K para 256K são ~1,4 GiB. O que pesa é quanto dela está **preenchido**. Publicado: numa RTX 5090 (Strata 0.2.44) caiu de 333 para 219 tok/s com 60K preenchidos.
+
+- **Mudar:** começar conversas novas por tarefa e compactar o histórico do agente.
+- **Medir:** `bench\filled.py`, que testa 32K, 64K, 128K e 200K.
+
+### 6. Leitura do prompt
+
+Publicado em 64K: 1.364 a 1.550 tok/s na 5060 Ti e 785 a 1.256 na 4070 Ti Super em PCIe 3.0 x8. Nesse ritmo, um prompt novo de 256K leva de 3 a 5 minutos e meio (estimativa). Nas mensagens seguintes o cache evita reler tudo.
+
+- **Mudar:** manter fixo o começo do prompt (sistema e ferramentas), para o cache valer. Os itens 2 e 4 também devem ajudar.
+- **Medir:** coluna `reading tok/s` do `filled.py`.
+
+### 7. VRAM
+
+É a causa de fundo: o modelo tem 34 GB e a placa, 16. Mais VRAM deve dar o maior salto, e também é o mais caro. Só avaliar depois dos outros.
+
+## O que já descartamos
+
+| Opção | Por quê |
+|---|---|
+| **IQ2_XXS / IQ2_XS** | Mais rápidos, mas o DeepSWE cai de 68,1 para 57,5 / 60,2 |
+| **EXL3 2.18 bpw no Basalt** | Publicado: 121 e 139 tok/s numa 5060 Ti. Mas o desvio do original (KLD 0,093) fica perto do de um IQ2_XXS (0,109, de outro autor), contra 0,027 do EXL3 3.16. Não há DeepSWE dele |
+| **EXL3 3.16 bpw** | Boa qualidade, mas são 41,3 GiB: o autor indica 64 GB de RAM ou mais |
+| **Reduzir a janela para 128K** | Libera só ~1,4 GiB |
+
+**Para o outro lado, vale testar:** o **IQ3_XXS** (DeepSWE 69,0) cabe em 256K com 32 GB pelo planejador, usando 24,3 GiB de RAM. Mais inteligente, mais apertado e provavelmente mais lento.
+
+## Como testar
+
+1. Mude **uma coisa por vez**.
+2. Rode os dois benchmarks, com um nome que diga o que mudou:
+
+```powershell
+python bench\speed.py "iq2_s 256k ddr4-2400 pcie3"
+python bench\filled.py "iq2_s 256k ddr4-2400 pcie3"
+```
+
+3. Anote na tabela. Rodadas iguais variam uns 10 a 15%: **só conta como efetivo o que passar disso** e se repetir numa segunda rodada.
+
+## Resultados
+
+| Data | Configuração | Código | Raciocínio | Prosa | Código com 200K | Leitura com 200K | Efetivo? |
+|---|---|---|---|---|---|---|---|
+| | 1. Base: 32 GB, 2400, PCIe 3.0, IQ2_S 256K | | | | | | referência |
+| | 2. + XMP 3200 | | | | | | |
+| | 3. + cache de conversas desligado | | | | | | |
+| | 4. + processador com PCIe 4.0 | | | | | | |
+| | 5. IQ3_XXS com a melhor configuração | | | | | | |
+
+## Fontes
+
+- Velocidades: [Strata 0.2.42](https://github.com/Niko1221/Strata/releases/tag/v0.2.42) e [0.2.44](https://github.com/Niko1221/Strata/releases/tag/v0.2.44)
+- Qualidade dos GGUFs: [card do ISTA](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF)
+- EXL3: [card da abliter8-ai](https://huggingface.co/abliter8-ai/NemoChonk-Nano-95B-A7B-GSQ-RCO-EXL3-Basalt)
+- Memória: planejador do Strata 0.2.44, simulando 15,9 GiB de VRAM e 31,9 ou 15,9 GiB de RAM
