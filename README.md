@@ -3,7 +3,7 @@
 Roda o **NemoChonk Nano 95B** (Mistral 5 Nano: MoE de 95B no total, 6,7B ativos por token) numa **RTX 5060 Ti 16 GB** com **32 GB de RAM** e contexto de **256K**. A API é compatível com OpenAI, em `http://127.0.0.1:18080/v1`.
 
 - **Padrão:** IQ3_S no [Strata oficial](https://github.com/Niko1221/Strata), a menor perda de qualidade medida.
-- **Anotado para teste:** [Gyro-M com MTP](#experimento-gyro-m-com-speculative-decoding), num fork do Strata.
+- **Anotado para teste:** [Gyro-M com MTP](#experimento-gyro-m-com-speculative-decoding), num fork do Strata. O [tutorial](GYRO.md) tem um modo que roda com 16 GB de RAM.
 
 > **Ainda não medido nesta máquina.** Os comandos do IQ3_S foram conferidos com a simulação do Strata (`--plan`). Os scripts de Linux só passaram por um ensaio com comandos simulados; os de Windows e o container do Basalt, nem isso.
 
@@ -117,33 +117,7 @@ O [Gyro-M](https://huggingface.co/agentionai/NemoChonk-Nano-95B-A7B-Preview-Gyro
 - **Velocidade:** abaixo de 10 GB/s de PCIe, o motor calcula no processador os experts que não cabem na placa, e este PC é PCIe 3.0 x8.
 - **Motor:** o Strata oficial ainda não abre o arquivo ([pedido aberto](https://github.com/Niko1221/Strata/issues/10979)). O [fork](https://github.com/grogroningem-code/Strata) é experimental e não achamos teste publicado em RTX 50.
 
-**Qualidade, medida pelo autor do quant:**
-
-| | Original | Gyro-M |
-|---|---|---|
-| 152 tarefas de agente de código | 129,5 | 132 (uma rodada; o ruído é de ~8 tarefas) |
-| Desvio do original em código (KLD) | 0 | 0,039, com o mesmo token mais provável em 95,7% das vezes |
-| Desvio do original em texto geral (KLD) | 0 | 0,078 |
-
-Não há DeepSWE publicado do Gyro-M. O IQ3_S tem, e perde só 1,3%. Por isso vale comparar os dois nos mesmos bugs antes de confiar ([FLUXO.md](FLUXO.md)).
-
-**Para testar.** Pede ~26 GiB de RAM livres (nossa soma) e mais 40 GB de disco. O instalador compila o motor, roda o teste dele na placa e baixa o modelo e o MTP (~29 GB, conferidos por SHA-256):
-
-```bash
-./scripts/linux/stop.sh
-mkdir -p ~/.config && echo 'NC_ENGINE=gyro' >> ~/.config/nemochonk.env
-./scripts/linux/install.sh
-```
-
-Depois de alguns minutos de uso, rode `./scripts/linux/start.sh --restart` uma vez: o motor passa a carregar primeiro os experts que você mais usa.
-
-Esse servidor **não tem chave de API**, então só atende o próprio PC. De outro computador, abra um túnel e use `http://127.0.0.1:18080/v1`:
-
-```bash
-ssh -N -L 18080:127.0.0.1:18080 usuario@IP-DO-PC
-```
-
-**Para voltar ao IQ3_S:** `./scripts/linux/stop.sh`, apague a linha `NC_ENGINE=gyro` e rode `./scripts/linux/start.sh`. Os arquivos dos dois ficam guardados.
+**Tutorial, com um modo para 16 GB e outro para 32 GB de RAM: [GYRO.md](GYRO.md).**
 
 ## Alternativa: Windows 11 com IQ3_XXS
 

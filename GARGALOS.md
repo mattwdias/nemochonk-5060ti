@@ -124,7 +124,7 @@ WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM 
 
 Cerca de metade dos experts não cabe na placa. O motor mede o PCIe ao ligar e, **abaixo de 10 GB/s, calcula esses experts no processador**. Este PC deve medir uns 6 a 7 GB/s. O comentário no código cita ~0,71 ms por expert no processador e ~0,11 ms na placa num PCIe rápido; no nosso, a conta dá ~0,3 ms.
 
-- **Mudar:** com o Gyro-M instalado ([README](README.md#experimento-gyro-m-com-speculative-decoding)), pôr `export STRATA_NC_COLD_GPU=1` em `~/.config/nemochonk.env` e rodar `start.sh --restart`.
+- **Mudar:** com o Gyro-M instalado e no modo de 32 GB ([GYRO.md](GYRO.md)), pôr `export STRATA_NC_COLD_GPU=1` em `~/.config/nemochonk.env` e rodar `start.sh --restart`.
 - **Leitura do prompt:** já forçamos na placa (`STRATA_PCIE_COLD_PREFILL=1`, blocos de 4.096). No automático, um notebook com RTX 4090 levou 134 s para ler 22 mil tokens, contra 7 s com a placa. Para comparar, use `export STRATA_PCIE_COLD_PREFILL=0`.
 - **PCIe 4.0 rende mais aqui:** um Ryzen 5 5600 (item 4) deve passar dos 10 GB/s e ligar esse caminho sozinho.
 - **Confirmar:** o `check.sh` mostra a linha `PCIe H2D probe`, com `ON` ou `OFF`.
@@ -195,7 +195,8 @@ python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 | | 5. IQ3_XXS com a melhor configuração | | | | | | |
 | | 6. Windows, IQ3_XXS com a melhor configuração | | | | | | |
 | | 7. Basalt, EXL3 2.18 256K, comparar com a base | | | | | | |
-| | 8a. Gyro-M com MTP, comparar com a base | | | | | | |
+| | 0. Gyro-M no modo de 16 GB, 64K (não comparar com os outros) | | | | | | |
+| | 8a. Gyro-M com MTP, 32 GB, comparar com a base | | | | | | |
 | | 8b. Gyro-M com `STRATA_NC_COLD_GPU=1` | | | | | | |
 | | 8c. Gyro-M com `NC_DRAFT=off` | | | | | | |
 | | 8d. Gyro-M com `NC_DRAFT=lookup` | | | | | | |

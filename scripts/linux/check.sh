@@ -26,7 +26,7 @@ if [ "$NC_ENGINE" = strata ]; then
   exit
 fi
 echo "Motor     : $([ -x "$GY_BIN" ] && echo instalado || echo "nao instalado: rode scripts/linux/install.sh")"
-echo "Draft     : $NC_DRAFT"
+echo "Modo      : $NC_NAME, contexto $NC_CONTEXT, draft $NC_DRAFT"
 if gyro_pid >/dev/null; then
   if gyro_healthy; then echo "Modelo    : ligado"; else echo "Modelo    : carregando, ocupado ou travado"; fi
 else
@@ -34,6 +34,6 @@ else
 fi
 if [ -f "$GY_LOG" ]; then
   echo "Do log (experts na placa, PCIe, draft e as ultimas respostas; mtp= e quanto do draft foi aceito):"
-  grep -E 'H2D probe|Loaded in|MTP draft:|GPU [0-9]+ \(|VRAM experts:' "$GY_LOG" || true
+  grep -E 'H2D probe|Loaded in|MTP draft:|GPU [0-9]+ \(|VRAM experts:|Host RAM' "$GY_LOG" || true
   grep -E 'tg=[0-9]+' "$GY_LOG" | tail -n 5 || true
 fi
