@@ -150,7 +150,7 @@ Enquanto o modelo gera texto, confira o PCIe em outro terminal. Com um processad
 nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.width.current --format=csv
 ```
 
-Os gargalos conhecidos, o que vamos testar e a tabela de resultados estão em [GARGALOS.md](GARGALOS.md).
+Os gargalos conhecidos, o que vamos testar e a tabela de resultados estão em [GARGALOS.md](GARGALOS.md). Como usar o modelo para programar, com os prompts de cada etapa, está em [FLUXO.md](FLUXO.md).
 
 ## Opção rápida: Basalt com EXL3 de 2.18 bpw (experimental)
 

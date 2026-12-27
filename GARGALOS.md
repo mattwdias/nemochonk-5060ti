@@ -34,6 +34,7 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 | 6 | Leitura do prompt | reaproveitar o cache | grátis | a medir |
 | 7 | VRAM: os experts não cabem todos | placa de 24 GB ou mais | alto | último recurso |
 | 8 | Banda da VRAM | overclock da memória da GPU | grátis | já em +2000, falta validar |
+| 9 | Sistema operacional | Linux sem interface gráfica | grátis, dá trabalho | a testar depois do XMP |
 
 ## Os gargalos
 
@@ -99,6 +100,19 @@ A placa já roda com **+2000 na memória**. Se for o valor do MSI Afterburner, a
 - **Validar:** `filled.py` com o contexto cheio. Se o código escondido só falhar com o overclock ligado, reduza.
 - **Nos outros testes, mantenha o mesmo overclock**, senão não dá para saber o que causou o ganho.
 
+### 9. Sistema operacional (Windows x Linux sem interface gráfica)
+
+Não achamos teste do NemoChonk na mesma máquina nos dois sistemas. O ganho esperado é pequeno a moderado, por três motivos:
+
+- **Mais RAM livre**, o que mais importa para o IQ3_XXS, que pede 26 GB.
+- **Mais VRAM livre:** o Ryzen 5 5500 não tem vídeo integrado, então o desktop ocupa a memória da 5060 Ti.
+- **Driver:** no Windows, cada operação na fila de cópias para a placa tem um custo extra. A documentação do Strata cita ~84 µs em um caso.
+
+WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM e do PCIe não muda.
+
+- **Mudar:** dual boot, de preferência num SSD separado. Faça backup antes de mexer em partições.
+- **Medir:** mesmo build, mesma janela e mesmos benchmarks. Refaça também a medição com o mesmo overclock da GPU, ou com zero nos dois sistemas.
+
 ## O que já descartamos
 
 | Opção | Por quê |
@@ -133,6 +147,7 @@ python bench\filled.py "iq3_xxs 256k ddr4-2400 pcie3 vram+2000"
 | | 3. + cache de conversas desligado | | | | | | |
 | | 4. + processador com PCIe 4.0 | | | | | | |
 | | 5. IQ2_S com a melhor configuração | | | | | | |
+| | 6. Linux sem interface, IQ3_XXS com a melhor configuração | | | | | | |
 
 ## Fontes
 
