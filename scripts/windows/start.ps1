@@ -1,4 +1,4 @@
-# Start NemoChonk on http://127.0.0.1:18080/v1. The first run downloads the engine and the model (~34 GB for IQ2_S).
+# Start NemoChonk on http://127.0.0.1:18080/v1. The first run downloads the engine and the model (~37 GB for IQ3_XXS).
 #   -StopWsl   runs "wsl --shutdown" first, which frees its RAM and closes everything inside WSL2 (the Qwen4 / Muse repos too)
 #   -Restart   restarts a model Strata is already serving, to apply other settings
 #   -Force     starts even with little free RAM

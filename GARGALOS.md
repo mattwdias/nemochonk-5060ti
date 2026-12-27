@@ -2,7 +2,7 @@
 
 O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **Nada aqui foi medido nesta máquina ainda.** "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
 
-**Regra:** não trocar inteligência por velocidade. O build padrão continua sendo o IQ2_S, ou um maior.
+**Regra:** não trocar inteligência por velocidade. O build padrão é o IQ3_XXS. O IQ2_S é o plano B se faltar RAM, e nada abaixo dele.
 
 ## Ponto de partida
 
@@ -15,7 +15,12 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 | Overclock da GPU | memória a +2000 | o maior valor estável (teste 8) |
 | Disco | SSD SATA | só importa se faltar RAM |
 
-**Estimativa com 32 GB, IQ2_S e janela de 256K:** 50 a 80 tok/s em conversa curta e 30 a 55 com 200K ou mais preenchidos, sem contar o overclock da GPU.
+**Estimativa com 32 GB e janela de 256K, sem contar o overclock da GPU:**
+
+| Build | Conversa curta | 200K ou mais preenchidos |
+|---|---|---|
+| **IQ3_XXS (padrão)** | 45 a 70 tok/s | 28 a 48 tok/s |
+| IQ2_S (plano B) | 50 a 80 tok/s | 30 a 55 tok/s |
 
 ## Resumo
 
@@ -34,7 +39,7 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 
 ### 1. Falta de RAM
 
-Pelo planejador do Strata 0.2.44 (placa de 16 GB, IQ2_S, 256K, sem visão), com 16 GB de RAM **10,7 GiB de experts são lidos do SSD**. Com 32 GB, nada.
+Pelo planejador do Strata 0.2.44 (placa de 16 GB, IQ3_XXS, 256K, sem visão), com 16 GB de RAM **13,4 GiB de experts são lidos do SSD**. Com 32 GB, nada.
 
 - **Confirmar:** o plano do `check-nemochonk.bat` não avisa sobre SSD, e o disco fica parado no Gerenciador de Tarefas enquanto o modelo escreve.
 
@@ -47,9 +52,10 @@ Os experts que não cabem na placa ficam na RAM. De 2400 para 3200 a banda teór
 
 ### 3. RAM livre apertada
 
-O IQ2_S em 256K usa cerca de 21,6 GiB de RAM. Na simulação, com 20 GiB livres 2,4 GiB já iam para o SSD; com 23, nada.
+O IQ3_XXS em 256K usa cerca de 24,3 GiB de RAM. Na simulação, com 24 GiB livres 1,1 GiB já ia para o SSD; com 26, nada. O IQ2_S usa 21,6 GiB e pede 23 livres.
 
 - **Mudar:** `start-nemochonk.bat -StopWsl`, fechar o navegador e, se preciso, `$ExtraArgs = @('--set', 'conversation-cache-mib=0')`. Desligar esse cache libera RAM, mas pode obrigar o modelo a reler conversas ao alternar entre elas.
+- **Se não der:** volte para o IQ2_S.
 - **Confirmar:** mesma velocidade com e sem o cache significa que a RAM não era o limite.
 
 ### 4. Banda do PCIe
@@ -82,7 +88,7 @@ Publicado em 64K: 1.364 a 1.550 tok/s na 5060 Ti e 785 a 1.256 na 4070 Ti Super 
 
 ### 7. VRAM
 
-É a causa de fundo: o modelo tem 34 GB e a placa, 16. Mais VRAM deve dar o maior salto, e também é o mais caro. Só avaliar depois dos outros.
+É a causa de fundo: o modelo tem 37 GB e a placa, 16. Mais VRAM deve dar o maior salto, e também é o mais caro. Só avaliar depois dos outros.
 
 ### 8. Banda da VRAM (overclock da memória da GPU)
 
@@ -102,7 +108,7 @@ A placa já roda com **+2000 na memória**. Se for o valor do MSI Afterburner, a
 | **EXL3 3.16 bpw** | Boa qualidade, mas são 41,3 GiB: o autor indica 64 GB de RAM ou mais |
 | **Reduzir a janela para 128K** | Libera só ~1,4 GiB |
 
-**Para o outro lado, vale testar:** o **IQ3_XXS** (DeepSWE 69,0) cabe em 256K com 32 GB pelo planejador, usando 24,3 GiB de RAM. Mais inteligente, mais apertado e provavelmente mais lento.
+**IQ3_S (DeepSWE 69,9):** só 0,9 ponto acima do IQ3_XXS e fica no limite da RAM em 256K (26,9 GiB, mais 0,2 no SSD). Só valeria tentar num Linux sem interface gráfica.
 
 ## Como testar
 
@@ -110,8 +116,8 @@ A placa já roda com **+2000 na memória**. Se for o valor do MSI Afterburner, a
 2. Rode os dois benchmarks, com um nome que diga o que mudou:
 
 ```powershell
-python bench\speed.py "iq2_s 256k ddr4-2400 pcie3 vram+2000"
-python bench\filled.py "iq2_s 256k ddr4-2400 pcie3 vram+2000"
+python bench\speed.py "iq3_xxs 256k ddr4-2400 pcie3 vram+2000"
+python bench\filled.py "iq3_xxs 256k ddr4-2400 pcie3 vram+2000"
 ```
 
 3. Anote na tabela. Rodadas iguais variam uns 10 a 15%: **só conta como efetivo o que passar disso** e se repetir numa segunda rodada.
@@ -120,13 +126,13 @@ python bench\filled.py "iq2_s 256k ddr4-2400 pcie3 vram+2000"
 
 | Data | Configuração | Código | Raciocínio | Prosa | Código com 200K | Leitura com 200K | Efetivo? |
 |---|---|---|---|---|---|---|---|
-| | 1. Base: 32 GB, 2400, PCIe 3.0, VRAM +2000, IQ2_S 256K | | | | | | referência |
+| | 1. Base: 32 GB, 2400, PCIe 3.0, VRAM +2000, IQ3_XXS 256K | | | | | | referência |
 | | 1a. Base com VRAM +1000 | | | | | | |
 | | 1b. Base com VRAM em 0 | | | | | | |
 | | 2. + XMP 3200 | | | | | | |
 | | 3. + cache de conversas desligado | | | | | | |
 | | 4. + processador com PCIe 4.0 | | | | | | |
-| | 5. IQ3_XXS com a melhor configuração | | | | | | |
+| | 5. IQ2_S com a melhor configuração | | | | | | |
 
 ## Fontes
 

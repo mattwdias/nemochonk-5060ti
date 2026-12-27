@@ -1,13 +1,13 @@
 # Shared settings and helpers. Do not edit: put your changes in config.local.ps1 (same folder, ignored by git), e.g.
-#   $Build = 'GSQ-RCO-IQ2_XXS'
-#   $Context = '128k'
+#   $Build = 'GSQ-RCO-IQ2_S'
+#   $MinFreeRamGB = 23
 $ErrorActionPreference = 'Stop'
 
-$Build = 'GSQ-RCO-IQ2_S'      # GSQ-RCO-IQ3_S | IQ3_XXS | IQ2_S | IQ2_XS | IQ2_XXS (always with the GSQ-RCO- prefix)
+$Build = 'GSQ-RCO-IQ3_XXS'    # GSQ-RCO-IQ3_S | IQ3_XXS | IQ2_S | IQ2_XS | IQ2_XXS (always with the GSQ-RCO- prefix)
 $Context = '256k'             # 64k | 128k | 256k
 $Port = 18080
 $DataDir = ''                 # where the model goes; empty = Strata's default folder
-$MinFreeRamGB = 23            # Strata's planner needs about this much free for IQ2_S at 256k
+$MinFreeRamGB = 26            # what Strata's planner needs free for IQ3_XXS at 256k (23 for IQ2_S)
 $ExtraArgs = @()              # e.g. @('--set', 'conversation-cache-mib=0')
 
 $override = Join-Path $PSScriptRoot 'config.local.ps1'
