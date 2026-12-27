@@ -12,9 +12,10 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 | Velocidade da RAM | DDR4 a 2400 (kit de 3200, XMP desligado) | 3200 |
 | Processador | Ryzen 5 5500, PCIe 3.0 | Ryzen 5 5600 ou outro com PCIe 4.0 |
 | Placa | RTX 5060 Ti 16 GB, x8 | a mesma |
+| Overclock da GPU | memória a +2000 | o maior valor estável (teste 8) |
 | Disco | SSD SATA | só importa se faltar RAM |
 
-**Estimativa com 32 GB, IQ2_S e janela de 256K:** 50 a 80 tok/s em conversa curta e 30 a 55 com 200K ou mais preenchidos.
+**Estimativa com 32 GB, IQ2_S e janela de 256K:** 50 a 80 tok/s em conversa curta e 30 a 55 com 200K ou mais preenchidos, sem contar o overclock da GPU.
 
 ## Resumo
 
@@ -27,6 +28,7 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 | 5 | Contexto cheio | conversas novas, compactar histórico | grátis | a medir |
 | 6 | Leitura do prompt | reaproveitar o cache | grátis | a medir |
 | 7 | VRAM: os experts não cabem todos | placa de 24 GB ou mais | alto | último recurso |
+| 8 | Banda da VRAM | overclock da memória da GPU | grátis | já em +2000, falta validar |
 
 ## Os gargalos
 
@@ -82,6 +84,15 @@ Publicado em 64K: 1.364 a 1.550 tok/s na 5060 Ti e 785 a 1.256 na 4070 Ti Super 
 
 É a causa de fundo: o modelo tem 34 GB e a placa, 16. Mais VRAM deve dar o maior salto, e também é o mais caro. Só avaliar depois dos outros.
 
+### 8. Banda da VRAM (overclock da memória da GPU)
+
+A placa já roda com **+2000 na memória**. Se for o valor do MSI Afterburner, a banda vai de ~448 para ~512 GB/s (+14%). No Muse e no Qwen4 quase tudo roda na VRAM. Aqui, o overclock só acelera a parte que está na placa: a estimativa é de **3 a 8% em tok/s**, menos que a variação entre rodadas. Deve render mais depois dos itens 2 e 4.
+
+- **Risco:** overclock de memória alto demais pode deixar mais lento sem travar, porque a placa corrige ou repete transferências com erro.
+- **Medir:** `speed.py` com 0, +1000 e +2000, pelo menos duas vezes cada. Se +2000 não ganhar de +1000, fique com o menor.
+- **Validar:** `filled.py` com o contexto cheio. Se o código escondido só falhar com o overclock ligado, reduza.
+- **Nos outros testes, mantenha o mesmo overclock**, senão não dá para saber o que causou o ganho.
+
 ## O que já descartamos
 
 | Opção | Por quê |
@@ -99,8 +110,8 @@ Publicado em 64K: 1.364 a 1.550 tok/s na 5060 Ti e 785 a 1.256 na 4070 Ti Super 
 2. Rode os dois benchmarks, com um nome que diga o que mudou:
 
 ```powershell
-python bench\speed.py "iq2_s 256k ddr4-2400 pcie3"
-python bench\filled.py "iq2_s 256k ddr4-2400 pcie3"
+python bench\speed.py "iq2_s 256k ddr4-2400 pcie3 vram+2000"
+python bench\filled.py "iq2_s 256k ddr4-2400 pcie3 vram+2000"
 ```
 
 3. Anote na tabela. Rodadas iguais variam uns 10 a 15%: **só conta como efetivo o que passar disso** e se repetir numa segunda rodada.
@@ -109,7 +120,9 @@ python bench\filled.py "iq2_s 256k ddr4-2400 pcie3"
 
 | Data | Configuração | Código | Raciocínio | Prosa | Código com 200K | Leitura com 200K | Efetivo? |
 |---|---|---|---|---|---|---|---|
-| | 1. Base: 32 GB, 2400, PCIe 3.0, IQ2_S 256K | | | | | | referência |
+| | 1. Base: 32 GB, 2400, PCIe 3.0, VRAM +2000, IQ2_S 256K | | | | | | referência |
+| | 1a. Base com VRAM +1000 | | | | | | |
+| | 1b. Base com VRAM em 0 | | | | | | |
 | | 2. + XMP 3200 | | | | | | |
 | | 3. + cache de conversas desligado | | | | | | |
 | | 4. + processador com PCIe 4.0 | | | | | | |
