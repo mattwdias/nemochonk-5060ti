@@ -2,7 +2,7 @@
 
 O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **Nada aqui foi medido nesta máquina ainda.** "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
 
-**Regra:** não trocar inteligência por velocidade. O padrão é o **Gyro-M com MTP em 256K no Ubuntu Server sem interface gráfica**. O **IQ3_S no Strata oficial** é a alternativa anotada, com a menor perda medida. O Gyro-M só fica se empatar com ele nos bugs antigos ([FLUXO.md](FLUXO.md)). Nada abaixo do IQ2_S, e o EXL3 2.18 no Basalt continua só como teste.
+**Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S no Strata oficial, em 256K, no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S. O **Gyro-M com MTP** e o EXL3 2.18 no Basalt ficam só como teste: só entram se forem bem mais rápidos e empatarem em precisão.
 
 ## Ponto de partida
 
@@ -19,8 +19,8 @@ O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e
 
 | Build | Conversa curta | 200K ou mais preenchidos |
 |---|---|---|
-| **Gyro-M (padrão)** | 25 a 45 tok/s | 18 a 35 tok/s |
-| IQ3_S (alternativa) | 30 a 55 tok/s | 20 a 40 tok/s |
+| **IQ3_S (padrão)** | 30 a 55 tok/s | 20 a 40 tok/s |
+| Gyro-M (teste) | 25 a 45 tok/s | 18 a 35 tok/s |
 | IQ3_XXS | 45 a 70 tok/s | 28 a 48 tok/s |
 | IQ2_S | 50 a 80 tok/s | 30 a 55 tok/s |
 
@@ -39,7 +39,7 @@ As faixas do Gyro-M e do IQ3_S foram revistas para baixo por causa do PCIe 3.0 x
 | 7 | VRAM: os experts não cabem todos | placa de 24 GB ou mais | alto | último recurso |
 | 8 | Banda da VRAM | overclock da memória da GPU | grátis | +2000 no Windows; refazer e validar no Linux |
 | 9 | Sistema operacional | Linux sem interface gráfica | grátis, dá trabalho | **escolhido como padrão**; falta medir |
-| 10 | Gyro-M: experts que faltam calculados no processador | forçar o cálculo na placa | grátis | **primeiro teste** |
+| 10 | Gyro-M: experts que faltam calculados no processador | forçar o cálculo na placa | grátis | a testar |
 | 11 | Gyro-M: draft que erra custa tempo | comparar MTP, lookup e desligado | grátis | a testar |
 
 ## Os gargalos
@@ -124,14 +124,14 @@ WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM 
 
 Cerca de metade dos experts não cabe na placa. O motor mede o PCIe ao ligar e, **abaixo de 10 GB/s, calcula esses experts no processador**. Este PC deve medir uns 6 a 7 GB/s. O comentário no código cita ~0,71 ms por expert no processador e ~0,11 ms na placa num PCIe rápido; no nosso, a conta dá ~0,3 ms.
 
-- **Mudar:** pôr `export STRATA_NC_COLD_GPU=1` em `~/.config/nemochonk.env` e rodar `start.sh --restart`.
+- **Mudar:** com o Gyro-M instalado ([README](README.md#experimento-gyro-m-com-speculative-decoding)), pôr `export STRATA_NC_COLD_GPU=1` em `~/.config/nemochonk.env` e rodar `start.sh --restart`.
 - **Leitura do prompt:** já forçamos na placa (`STRATA_PCIE_COLD_PREFILL=1`, blocos de 4.096). No automático, um notebook com RTX 4090 levou 134 s para ler 22 mil tokens, contra 7 s com a placa. Para comparar, use `export STRATA_PCIE_COLD_PREFILL=0`.
 - **PCIe 4.0 rende mais aqui:** um Ryzen 5 5600 (item 4) deve passar dos 10 GB/s e ligar esse caminho sozinho.
 - **Confirmar:** o `check.sh` mostra a linha `PCIe H2D probe`, com `ON` ou `OFF`.
 
 ### 11. Gyro-M: speculative decoding
 
-O MTP (`mtp-Nano-95B-A7B-Q6_K.gguf`) está ligado, com a temperatura 1.0 normal. **O ganho não é garantido.** Em 2x RTX 2080 Ti, com tudo na placa, o autor do fork mediu:
+O MTP (`mtp-Nano-95B-A7B-Q6_K.gguf`) fica ligado no Gyro-M, com a temperatura 1.0 normal. **O ganho não é garantido.** Em 2x RTX 2080 Ti, com tudo na placa, o autor do fork mediu:
 
 | | Sem draft | Com MTP |
 |---|---|---|
@@ -176,8 +176,8 @@ Não há DeepSWE publicado do EXL3 2.18. A estimativa usa as notas do IQ2_XS e d
 2. Rode os dois benchmarks, com um nome que diga o que mudou:
 
 ```bash
-python3 bench/speed.py "gyro-m mtp 256k linux ddr4-2400 pcie3 vram+0"
-python3 bench/filled.py "gyro-m mtp 256k linux ddr4-2400 pcie3 vram+0"
+python3 bench/speed.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
+python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 ```
 
 3. Anote na tabela. Rodadas iguais variam uns 10 a 15%: **só conta como efetivo o que passar disso** e se repetir numa segunda rodada.
@@ -186,19 +186,19 @@ python3 bench/filled.py "gyro-m mtp 256k linux ddr4-2400 pcie3 vram+0"
 
 | Data | Configuração | Código | Raciocínio | Prosa | Código com 200K | Leitura com 200K | Efetivo? |
 |---|---|---|---|---|---|---|---|
-| | 1. Base: Linux, 32 GB, 2400, PCIe 3.0, VRAM em 0, Gyro-M com MTP, 256K | | | | | | referência |
+| | 1. Base: Linux, 32 GB, 2400, PCIe 3.0, VRAM em 0, IQ3_S 256K | | | | | | referência |
 | | 1a. Base com VRAM +1000 | | | | | | |
 | | 1b. Base com VRAM +2000 | | | | | | |
-| | 1c. Base com `NC_DRAFT=off` | | | | | | |
-| | 1d. Base com `NC_DRAFT=lookup` | | | | | | |
-| | 1e. Base com `STRATA_NC_COLD_GPU=1` | | | | | | |
-| | 1f. IQ3_S no Strata oficial, comparar com a base | | | | | | |
 | | 2. + XMP 3200 | | | | | | |
-| | 3. IQ3_S + cache de conversas desligado | | | | | | |
+| | 3. + cache de conversas desligado | | | | | | |
 | | 4. + processador com PCIe 4.0 | | | | | | |
 | | 5. IQ3_XXS com a melhor configuração | | | | | | |
 | | 6. Windows, IQ3_XXS com a melhor configuração | | | | | | |
 | | 7. Basalt, EXL3 2.18 256K, comparar com a base | | | | | | |
+| | 8a. Gyro-M com MTP, comparar com a base | | | | | | |
+| | 8b. Gyro-M com `STRATA_NC_COLD_GPU=1` | | | | | | |
+| | 8c. Gyro-M com `NC_DRAFT=off` | | | | | | |
+| | 8d. Gyro-M com `NC_DRAFT=lookup` | | | | | | |
 
 ## Fontes
 

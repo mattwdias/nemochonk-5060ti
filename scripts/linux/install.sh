@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Sets up everything on a fresh Ubuntu Server 24.04: NVIDIA driver, engine, model and start at boot.
-# Default: Gyro-M (~27 GB) + MTP draft on a Strata fork, compiled here. With NC_ENGINE=strata in ~/.config/nemochonk.env:
-# IQ3_S (~40 GB) on the official Strata.
+# Default: IQ3_S (~40 GB) on the official Strata. With NC_ENGINE=gyro in ~/.config/nemochonk.env:
+# Gyro-M (~27 GB) + MTP draft on a Strata fork, compiled here.
 # Run it as your normal user. It is safe to run again: finished steps are skipped.
 #   ./scripts/linux/install.sh             # API on this PC only
-#   ./scripts/linux/install.sh --lan       # official Strata only: API on the home network too, with a key
+#   ./scripts/linux/install.sh --lan       # API on the home network too, with a key (not with gyro)
 #   ./scripts/linux/install.sh --no-boot   # do not start the model when the PC boots
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -90,7 +90,7 @@ install_gyro() {
   echo "Testando o motor nesta placa"
   "$src/build-nemochonk/nc_unit_test" >"$GY_HOME/unit-test.log" 2>&1 || {
     tail -n 20 "$GY_HOME/unit-test.log" >&2
-    die "o motor compilou, mas falhou no proprio teste nesta placa. Log: $GY_HOME/unit-test.log. Alternativa: NC_ENGINE=strata em $NC_ENV"
+    die "o motor compilou, mas falhou no proprio teste nesta placa. Log: $GY_HOME/unit-test.log. Para voltar ao IQ3_S, tire NC_ENGINE=gyro de $NC_ENV"
   }
   mkdir -p "$(dirname "$GY_BIN")"
   mv "$GY_HOME/engine/new/strata-nemochonk" "$GY_BIN"

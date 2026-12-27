@@ -1,10 +1,10 @@
 # Shared settings and helpers (sourced by the other scripts). Your changes go in ~/.config/nemochonk.env, for example:
-#   NC_ENGINE=strata      # the noted alternative: IQ3_S on the official Strata
+#   NC_ENGINE=gyro        # the noted experiment: Gyro-M on a Strata fork
 #   NC_DRAFT=off          # Gyro-M without speculative decoding
 NC_ENV="$HOME/.config/nemochonk.env"
 # shellcheck disable=SC1090
 [ -f "$NC_ENV" ] && . "$NC_ENV"
-NC_ENGINE="${NC_ENGINE:-gyro}"               # gyro = Gyro-M on a Strata fork; strata = GSQ-RCO on the official Strata
+NC_ENGINE="${NC_ENGINE:-strata}"             # strata = GSQ-RCO on the official Strata; gyro = Gyro-M on a Strata fork
 NC_CONTEXT="${NC_CONTEXT:-256k}"             # 64k | 128k | 256k
 NC_PORT="${NC_PORT:-18080}"
 NC_DATA_DIR="${NC_DATA_DIR:-}"               # where the model goes; empty = ~/.local/share/nemochonk (gyro) or Strata's default
