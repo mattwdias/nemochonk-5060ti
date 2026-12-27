@@ -2,7 +2,7 @@
 
 O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **Nada aqui foi medido nesta máquina ainda.** "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
 
-**Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S em 256K no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S.
+**Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S em 256K no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S. A única exceção em teste é o EXL3 2.18 no Basalt, que só entra se empatar em precisão.
 
 ## Ponto de partida
 
@@ -115,12 +115,28 @@ WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM 
 - **Mudar:** Ubuntu Server 24.04 com `scripts/linux/install.sh`, de preferência num SSD separado. Faça backup antes de mexer em partições.
 - **Medir:** mesmo build, mesma janela e mesmos benchmarks. Refaça também a medição com o mesmo overclock da GPU, ou com zero nos dois sistemas.
 
+## A descobrir quando a RAM chegar: Basalt com EXL3 de 2.18 bpw
+
+A dúvida é se a velocidade compensa a perda de qualidade. **O padrão continua sendo o IQ3_S** até medirmos.
+
+| | IQ3_S no Strata | EXL3 2.18 no Basalt |
+|---|---|---|
+| **Neste PC, contexto baixo** (estimativa, com o overclock da GPU) | 41 a 69 tok/s | ~65 a 105 tok/s |
+| Publicado numa 5060 Ti 16 GB | 83,9 tok/s (64K) | 120,8 e 138,7 tok/s (prompts curtos, 128K) |
+| Média das tarefas, contra o original | -0,1% (publicado) | ~-4% (estimativa) |
+| DeepSWE (original: 70,8) | 69,9 (publicado) | ~58 a 62 (estimativa) |
+
+Não há DeepSWE publicado do EXL3 2.18. A estimativa usa as notas do IQ2_XS e do IQ2_XXS, porque o desvio dele em relação ao original (KLD 0,093) fica perto do de um IQ2_XXS (0,109, de outro autor).
+
+- **Medir a velocidade:** desligue o Strata (`scripts/linux/stop.sh`), suba o Basalt ([README](README.md#opção-rápida-basalt-com-exl3-de-218-bpw-experimental)) e rode os dois benchmarks, com o mesmo overclock da GPU da base.
+- **Medir a precisão:** os mesmos ~10 bugs antigos nos dois modelos, como no [FLUXO.md](FLUXO.md).
+- **Decidir:** se empatar nos bugs, o EXL3 vale a pena. Se errar dois ou mais a mais, fica o IQ3_S.
+
 ## O que já descartamos
 
 | Opção | Por quê |
 |---|---|
 | **IQ2_XXS / IQ2_XS** | Mais rápidos, mas o DeepSWE cai de 68,1 para 57,5 / 60,2 |
-| **EXL3 2.18 bpw no Basalt** | Publicado: 121 e 139 tok/s numa 5060 Ti. Mas o desvio do original (KLD 0,093) fica perto do de um IQ2_XXS (0,109, de outro autor), contra 0,027 do EXL3 3.16. Não há DeepSWE dele |
 | **EXL3 3.16 bpw** | Boa qualidade, mas são 41,3 GiB: o autor indica 64 GB de RAM ou mais |
 | **Reduzir a janela para 128K** | Libera só ~1,4 GiB |
 
@@ -148,6 +164,7 @@ python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 | | 4. + processador com PCIe 4.0 | | | | | | |
 | | 5. IQ3_XXS com a melhor configuração | | | | | | |
 | | 6. Windows, IQ3_XXS com a melhor configuração | | | | | | |
+| | 7. Basalt, EXL3 2.18 256K, comparar com a base | | | | | | |
 
 ## Fontes
 
