@@ -2,7 +2,7 @@
 
 O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **O padrão (IQ3_S) ainda não foi medido nesta máquina;** o Gyro foi, [no WSL2 e com 16 GB de RAM](#medições-de-27122026-wsl2-16-gb-de-ram). "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
 
-**Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S no Strata oficial, em 256K, no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S. O **Gyro-M com MTP** e o EXL3 2.18 no Basalt ficam só como teste: só entram se forem bem mais rápidos e empatarem em precisão.
+**Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S no Strata oficial, em 256K, no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S. O **Gyro-M com MTP**, o EXL3 2.18 no Basalt e o TernaryNet ficam só como teste: só entram se forem bem mais rápidos e empatarem em precisão.
 
 ## Ponto de partida
 
@@ -162,6 +162,25 @@ Não há DeepSWE publicado do EXL3 2.18. A estimativa usa as notas do IQ2_XS e d
 - **Medir a precisão:** os mesmos ~10 bugs antigos nos dois modelos, como no [FLUXO.md](FLUXO.md).
 - **Decidir:** se empatar nos bugs, o EXL3 vale a pena. Se errar dois ou mais a mais, fica o IQ3_S.
 
+## Último da fila: TernaryNet
+
+O [TernaryNet](https://huggingface.co/TernaryNet/T-NemoChonk-Nano-95B-A7B-Preview-GGUF) é o menor arquivo do NemoChonk Nano (24,65 GB). A ideia faz sentido aqui: com PCIe 3.0 e DDR4, um modelo menor deixa menos experts fora da placa. Mas, com 32 GB, o Strata aproveita melhor a mesma vantagem:
+
+| | TernaryNet | IQ2_XXS no Strata | IQ2_S no Strata |
+|---|---|---|---|
+| Tamanho | 24,65 GB | 28,14 GB | 34,05 GB |
+| Cabe em 32 GB de RAM sem usar o SSD | deve caber (estimativa) | sim | sim, com 23 GiB livres |
+| Speculative decoding | ainda não | sim | sim |
+| Experts mais usados na placa | o card não cita | sim | sim |
+| DeepSWE (original: 70,8) | não publicado | 57,5 | 68,1 |
+
+O card também mostra que ele empata em acerto com o UD-IQ2_XXS da Unsloth (89,5 e 89,4; original, 93,6), é mais lento com tudo na placa (147 contra 175 tok/s) e escreve 1,2x mais tokens. A velocidade com experts na RAM ainda não foi publicada.
+
+- **Só testar depois da base** (IQ3_S ou IQ3_XXS no Strata, com 32 GB). Sem ela, não dá para saber se o resultado é bom.
+- **Passa na frente se** sair o speculative decoding, que o autor já anunciou, se o Strata abrir o arquivo ou se alguém publicar mais de ~60 tok/s numa placa de 16 GB.
+- **Como:** compilar o fork do llama.cpp indicado no card e baixar os ~25 GB. Use `--port 18080`, para o `speed.py` achar o servidor.
+- **Decidir:** a mesma regra do EXL3. Precisa ser bem mais rápido e empatar com o IQ3_S nos mesmos bugs.
+
 ## O que já descartamos
 
 | Opção | Por quê |
@@ -169,7 +188,6 @@ Não há DeepSWE publicado do EXL3 2.18. A estimativa usa as notas do IQ2_XS e d
 | **IQ2_XXS / IQ2_XS** | Mais rápidos, mas o DeepSWE cai de 68,1 para 57,5 / 60,2 |
 | **EXL3 3.16 bpw** | Boa qualidade, mas são 41,3 GiB: o autor indica 64 GB de RAM ou mais |
 | **Reduzir a janela para 128K** | Libera só ~1,4 GiB |
-| **[TernaryNet](https://huggingface.co/TernaryNet/T-NemoChonk-Nano-95B-A7B-Preview-GGUF)** (24,65 GB) | O menor arquivo, mas empata em acerto com o UD-IQ2_XXS da Unsloth (89,5 e 89,4; original, 93,6), é mais lento com tudo na placa (147 contra 175 tok/s) e escreve 1,2x mais tokens. Ainda não tem speculative decoding nem teste com experts na RAM |
 | **[chonk.cpp](https://github.com/V3sr/chonk.cpp/blob/main/docs/models/nemochonk.md)** | Rápido, mas com 32 GB de RAM teria de ler do SSD: pede ~64 GB no pacote padrão e 48 no Compact. Nos [testes com o IQ3_XXS](https://github.com/V3sr/chonk.cpp/blob/main/docs/benchmarks/nemochonk.md), usou 33,8 GiB |
 | **llama.cpp comum, com experts fixos na RAM** | Lento: no teste do chonk.cpp numa RTX 5080 16 GB, esse modo, sem cache de experts nem draft, fez 28,9 tok/s, contra 115,9 com os dois |
 
@@ -198,10 +216,34 @@ As primeiras medições do NemoChonk neste PC, com contexto de 256K. O Qwen4 e o
 | Qwen4, 145 mil tokens no contexto | código 191, prosa 146 tok/s | não anotada |
 | Muse | código ~212 tok/s | ~1.600 tok/s |
 
-- **O limite foi a RAM.** O modelo não coube na placa e na RAM juntas, e parte dele era lida do SSD (item 1).
+- **O limite foi a RAM**, não o PCIe: veja [por que ficou lento](#por-que-ficou-lento).
 - **O Gyro-S foi melhor que o Gyro-M** com 16 GB, por ser menor.
 - **Prompts repetidos enganam:** o Gyro-S chegou a 44 a 52 tok/s em textos que já tinha visto, porque os experts certos já estavam na placa. Não conte com isso no uso real.
 - **Não servem de base para os 32 GB:** mudam a RAM, o sistema e o build.
+
+### Por que ficou lento
+
+Com 16 GB, vários problemas se somaram:
+
+1. **Parte do modelo vinha do SSD.** O Gyro-M tem 27,4 GB e não coube na placa e na RAM juntas. O SSD é SATA, e cada expert lido dele atrasa o resto.
+2. **O processador calculava os experts de fora da placa.** No modo de 16 GB é sempre assim ([GYRO.md](GYRO.md#os-dois-modos)). *Estimativa:* a ~0,71 ms por expert (item 10), 100 experts por token no processador já dão 71 ms, ou ~14 tok/s. A conta é só uma ilustração, mas bate com os 10 a 16 medidos no Gyro-M.
+3. **A RAM estava lenta:** XMP desligado, a 2400. *Suposição, a confirmar:* o PC usava um pente só, o que corta a banda pela metade.
+4. **O WSL2** divide a RAM com o Windows e, por padrão, só enxerga metade dela.
+5. **Sem MTP:** não cabia em 16 GB.
+
+| Onde o expert está | Banda aproximada (teórica, não medida aqui) |
+|---|---|
+| Placa (VRAM), sem overclock | 448 GB/s |
+| RAM DDR4-2400, dois pentes | 38 GB/s |
+| RAM DDR4-2400, um pente | 19 GB/s |
+| PCIe 3.0 x8 | ~8 GB/s; na prática, 6 a 7 (estimativa) |
+| SSD SATA | ~0,5 GB/s |
+
+**O indício está no próprio teste:** com prompts repetidos, o Gyro-S subiu de 23 a 34 para 44 a 52 tok/s no mesmo PC e no mesmo PCIe. A diferença é que os experts certos já estavam na placa.
+
+**O PCIe 3.0 pesou pouco**, porque os experts eram calculados no processador em vez de ir para a placa. Com 32 GB ele passa a importar mais (item 4), mas é bem menos grave que o SSD.
+
+**O que deve mudar com 32 GB:** o SSD sai do caminho, se houver RAM livre suficiente. Dois pentes a 3200 dão ~51 GB/s, até 2,7x um pente a 2400. E o speculative decoding passa a caber. Antes de medir, confira no `check` os 2 pentes, os 3200 e se não há aviso de SSD.
 
 ## Resultados
 
@@ -221,12 +263,14 @@ As primeiras medições do NemoChonk neste PC, com contexto de 256K. O Qwen4 e o
 | | 8b. Gyro-M com `STRATA_NC_COLD_GPU=1` | | | | | | |
 | | 8c. Gyro-M com `NC_DRAFT=off` | | | | | | |
 | | 8d. Gyro-M com `NC_DRAFT=lookup` | | | | | | |
+| | 9. TernaryNet com experts na RAM, comparar com a base (por último) | | | | | | |
 
 ## Fontes
 
 - Velocidades: [Strata 0.2.42](https://github.com/Niko1221/Strata/releases/tag/v0.2.42) e [0.2.44](https://github.com/Niko1221/Strata/releases/tag/v0.2.44)
 - Gyro-M: [card da agentionai](https://huggingface.co/agentionai/NemoChonk-Nano-95B-A7B-Preview-Gyro-GGUF) e [guia do fork](https://github.com/grogroningem-code/Strata)
 - Qualidade dos GGUFs: [card do ISTA](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF)
-- Descartados: [card do TernaryNet](https://huggingface.co/TernaryNet/T-NemoChonk-Nano-95B-A7B-Preview-GGUF) e [benchmarks do chonk.cpp](https://github.com/V3sr/chonk.cpp/blob/main/docs/benchmarks/nemochonk.md)
+- TernaryNet: [card](https://huggingface.co/TernaryNet/T-NemoChonk-Nano-95B-A7B-Preview-GGUF)
+- chonk.cpp: [benchmarks](https://github.com/V3sr/chonk.cpp/blob/main/docs/benchmarks/nemochonk.md)
 - EXL3: [card da abliter8-ai](https://huggingface.co/abliter8-ai/NemoChonk-Nano-95B-A7B-GSQ-RCO-EXL3-Basalt)
 - Memória: planejador do Strata 0.2.44, simulando 15,9 GiB de VRAM e 31,9 ou 15,9 GiB de RAM

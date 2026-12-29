@@ -115,7 +115,7 @@ Em 27/12/2026, no WSL2, com 16 GB de RAM e contexto de 256K:
 | Gyro-S, ajuste inicial | 19 a 28 tok/s | 149 tok/s com 2.580 tokens |
 | **Gyro-S, melhor ajuste** | **23 a 34 tok/s** | não anotada |
 
-**Com 16 GB, use o Gyro-S.** O limite foi a RAM: o modelo não coube na placa e na RAM juntas, e parte dele era lida do SSD. Os detalhes e a comparação com o Qwen4 e o Muse estão em [GARGALOS.md](GARGALOS.md#medições-de-27122026-wsl2-16-gb-de-ram).
+**Com 16 GB, use o Gyro-S.** O limite foi a RAM: o modelo não coube na placa e na RAM juntas, e parte dele era lida do SSD. A comparação com o Qwen4 e o Muse está em [GARGALOS.md](GARGALOS.md#medições-de-27122026-wsl2-16-gb-de-ram), junto com [por que ficou lento](GARGALOS.md#por-que-ficou-lento).
 
 ## Voltar ao IQ3_S
 
