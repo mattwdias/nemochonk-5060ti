@@ -1,6 +1,6 @@
 # Gargalos e melhorias a testar
 
-O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **Nada aqui foi medido nesta máquina ainda.** "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
+O que limita a velocidade do NemoChonk Nano 95B neste PC, o que dá para mudar e como saber se funcionou. **O padrão (IQ3_S) ainda não foi medido nesta máquina;** o Gyro foi, [no WSL2 e com 16 GB de RAM](#medições-de-27122026-wsl2-16-gb-de-ram). "Publicado" é número de outra pessoa; "estimativa" é conta nossa.
 
 **Regra:** não trocar inteligência por velocidade. O padrão é o **IQ3_S no Strata oficial, em 256K, no Ubuntu Server sem interface gráfica**. O IQ3_XXS é o plano B se faltar RAM (e o padrão no Windows), e nada abaixo do IQ2_S. O **Gyro-M com MTP** e o EXL3 2.18 no Basalt ficam só como teste: só entram se forem bem mais rápidos e empatarem em precisão.
 
@@ -69,7 +69,7 @@ O IQ3_S em 256K usa cerca de 26 GiB de RAM. Na simulação, com 27 GiB livres ce
 
 A 5060 Ti usa 8 linhas. O Ryzen 5 5500 só tem PCIe 3.0 (~8 GB/s); com PCIe 4.0 são ~16 GB/s. A B550M já suporta 4.0.
 
-Indício publicado (Strata 0.2.42, 64K): uma 4070 Ti Super em **PCIe 3.0 x8** fez 90,4 tok/s no IQ2_XXS e só 56,2 no IQ3_S, que é maior. A 5060 Ti fez 95,9 e 83,9, mas a versão do PCIe dela não foi informada.
+Indício publicado (Strata 0.2.42, 64K): uma 4070 Ti Super em **PCIe 3.0 x8** fez 90,4 tok/s no IQ2_XXS e só 56,2 no IQ3_S, que é maior. A 5060 Ti fez 95,9 e 83,9 (84,9 e 72,3 sem speculative decoding). Os números são do próprio Strata, que não informa a versão do PCIe dela, nem processador, RAM ou sistema.
 
 - **Mudar:** Ryzen 5 5600, 5600X, 5700X, 5800X ou 5800X3D. **Não servem:** 5500, 5600G, 5600GT, 5700G e 5700 sem X, todos PCIe 3.0.
 - **Antes de comprar:** medir com os itens 1 a 3 resolvidos e olhar o tráfego com o modelo gerando texto. Se `rxpci` + `txpci` ficar longe de ~7.000 MB/s, o PCIe provavelmente não é o limite.
@@ -114,7 +114,7 @@ Não achamos teste do NemoChonk na mesma máquina nos dois sistemas. O ganho esp
 - **Mais VRAM livre:** o Ryzen 5 5500 não tem vídeo integrado, então o desktop ocupa a memória da 5060 Ti.
 - **Driver:** no Windows, cada operação na fila de cópias para a placa tem um custo extra. A documentação do Strata cita ~84 µs em um caso.
 
-WSL2 não conta: usa o driver do Windows e divide a RAM com ele. A banda da RAM e do PCIe não muda.
+WSL2 não conta: usa o driver do Windows e divide a RAM com ele. Por padrão, só enxerga [metade da RAM do PC](https://learn.microsoft.com/windows/wsl/wsl-config): com 32 GB seriam 16, pouco para o IQ3_S. O limite muda em `memory`, no `.wslconfig`. A banda da RAM e do PCIe não muda.
 
 - **Overclock:** o MSI Afterburner não existe no Linux. Refaça com outra ferramenta, como o LACT, começando de zero e subindo aos poucos. O valor pode usar outra escala: +2000 no Afterburner pode aparecer como +4000 (não confirmado).
 - **Mudar:** Ubuntu Server 24.04 com `scripts/linux/install.sh`, de preferência num SSD separado. Faça backup antes de mexer em partições.
@@ -169,6 +169,9 @@ Não há DeepSWE publicado do EXL3 2.18. A estimativa usa as notas do IQ2_XS e d
 | **IQ2_XXS / IQ2_XS** | Mais rápidos, mas o DeepSWE cai de 68,1 para 57,5 / 60,2 |
 | **EXL3 3.16 bpw** | Boa qualidade, mas são 41,3 GiB: o autor indica 64 GB de RAM ou mais |
 | **Reduzir a janela para 128K** | Libera só ~1,4 GiB |
+| **[TernaryNet](https://huggingface.co/TernaryNet/T-NemoChonk-Nano-95B-A7B-Preview-GGUF)** (24,65 GB) | O menor arquivo, mas empata em acerto com o UD-IQ2_XXS da Unsloth (89,5 e 89,4; original, 93,6), é mais lento com tudo na placa (147 contra 175 tok/s) e escreve 1,2x mais tokens. Ainda não tem speculative decoding nem teste com experts na RAM |
+| **[chonk.cpp](https://github.com/V3sr/chonk.cpp/blob/main/docs/models/nemochonk.md)** | Rápido, mas com 32 GB de RAM teria de ler do SSD: pede ~64 GB no pacote padrão e 48 no Compact. Nos [testes com o IQ3_XXS](https://github.com/V3sr/chonk.cpp/blob/main/docs/benchmarks/nemochonk.md), usou 33,8 GiB |
+| **llama.cpp comum, com experts fixos na RAM** | Lento: no teste do chonk.cpp numa RTX 5080 16 GB, esse modo, sem cache de experts nem draft, fez 28,9 tok/s, contra 115,9 com os dois |
 
 ## Como testar
 
@@ -181,6 +184,24 @@ python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 ```
 
 3. Anote na tabela. Rodadas iguais variam uns 10 a 15%: **só conta como efetivo o que passar disso** e se repetir numa segunda rodada.
+
+## Medições de 27/12/2026 (WSL2, 16 GB de RAM)
+
+As primeiras medições do NemoChonk neste PC, com contexto de 256K. O Qwen4 e o Muse entram só como comparação, e parte dos números deles é de outros dias:
+
+| Modelo | Escrita | Leitura |
+|---|---|---|
+| Gyro-M | 10 a 16 tok/s | 2 a 13 tok/s em prompts curtos; 46 com 573 tokens |
+| Gyro-S, ajuste inicial | 19 a 28 tok/s | 149 tok/s com 2.580 tokens |
+| **Gyro-S, melhor ajuste** | **23 a 34 tok/s** | não anotada |
+| Qwen4, contexto quase vazio | código 337, raciocínio 337, prosa 187 tok/s | ~1.800 a 4.000 tok/s |
+| Qwen4, 145 mil tokens no contexto | código 191, prosa 146 tok/s | não anotada |
+| Muse | código ~212 tok/s | ~1.600 tok/s |
+
+- **O limite foi a RAM.** O modelo não coube na placa e na RAM juntas, e parte dele era lida do SSD (item 1).
+- **O Gyro-S foi melhor que o Gyro-M** com 16 GB, por ser menor.
+- **Prompts repetidos enganam:** o Gyro-S chegou a 44 a 52 tok/s em textos que já tinha visto, porque os experts certos já estavam na placa. Não conte com isso no uso real.
+- **Não servem de base para os 32 GB:** mudam a RAM, o sistema e o build.
 
 ## Resultados
 
@@ -195,7 +216,7 @@ python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 | | 5. IQ3_XXS com a melhor configuração | | | | | | |
 | | 6. Windows, IQ3_XXS com a melhor configuração | | | | | | |
 | | 7. Basalt, EXL3 2.18 256K, comparar com a base | | | | | | |
-| | 0. Gyro-M no modo de 16 GB, 256K (não comparar com os outros) | | | | | | |
+| 27/12/2026 | 0. Gyro-M e Gyro-S no modo de 16 GB, WSL2, 256K: [medições](#medições-de-27122026-wsl2-16-gb-de-ram) | | | | | | não comparar com os outros |
 | | 8a. Gyro-M com MTP, 32 GB, comparar com a base | | | | | | |
 | | 8b. Gyro-M com `STRATA_NC_COLD_GPU=1` | | | | | | |
 | | 8c. Gyro-M com `NC_DRAFT=off` | | | | | | |
@@ -206,5 +227,6 @@ python3 bench/filled.py "iq3_s 256k linux ddr4-2400 pcie3 vram+0"
 - Velocidades: [Strata 0.2.42](https://github.com/Niko1221/Strata/releases/tag/v0.2.42) e [0.2.44](https://github.com/Niko1221/Strata/releases/tag/v0.2.44)
 - Gyro-M: [card da agentionai](https://huggingface.co/agentionai/NemoChonk-Nano-95B-A7B-Preview-Gyro-GGUF) e [guia do fork](https://github.com/grogroningem-code/Strata)
 - Qualidade dos GGUFs: [card do ISTA](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF)
+- Descartados: [card do TernaryNet](https://huggingface.co/TernaryNet/T-NemoChonk-Nano-95B-A7B-Preview-GGUF) e [benchmarks do chonk.cpp](https://github.com/V3sr/chonk.cpp/blob/main/docs/benchmarks/nemochonk.md)
 - EXL3: [card da abliter8-ai](https://huggingface.co/abliter8-ai/NemoChonk-Nano-95B-A7B-GSQ-RCO-EXL3-Basalt)
 - Memória: planejador do Strata 0.2.44, simulando 15,9 GiB de VRAM e 31,9 ou 15,9 GiB de RAM

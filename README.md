@@ -5,7 +5,7 @@ Roda o **NemoChonk Nano 95B** (Mistral 5 Nano: MoE de 95B no total, 6,7B ativos 
 - **Padrão:** IQ3_S no [Strata oficial](https://github.com/Niko1221/Strata), a menor perda de qualidade medida.
 - **Anotado para teste:** [Gyro-M com MTP](#experimento-gyro-m-com-speculative-decoding), num fork do Strata. O [tutorial](GYRO.md) tem um modo que roda com 16 GB de RAM.
 
-> **Ainda não medido nesta máquina.** Os comandos do IQ3_S foram conferidos com a simulação do Strata (`--plan`). Os scripts de Linux só passaram por um ensaio com comandos simulados; os de Windows e o container do Basalt, nem isso.
+> **O IQ3_S ainda não foi medido nesta máquina.** Até agora só o Gyro rodou aqui, no WSL2 e com 16 GB de RAM: o Gyro-S escreveu a **23 a 34 tok/s** ([medições](GARGALOS.md#medições-de-27122026-wsl2-16-gb-de-ram)). Os comandos do IQ3_S foram conferidos com a simulação do Strata (`--plan`). Os scripts de Linux só passaram por um ensaio com comandos simulados; os de Windows e o container do Basalt, nem isso.
 
 Segue a mesma ideia do [qwen4-35b-a3b-5060ti](https://github.com/L4TN/qwen4-35b-a3b-5060ti) e do [muse-glimmer-5060ti](https://github.com/L4TN/muse-glimmer-5060ti), com uma diferença: aqui os experts **não cabem todos na VRAM**. A RAM e o PCIe passam a contar tanto quanto a placa.
 
@@ -54,7 +54,7 @@ Estimativa para este PC (Ryzen 5 5500, PCIe 3.0 x8, DDR4), com 32 GB:
 
 O que mais limita é o PCIe 3.0. Os testes estão em [GARGALOS.md](GARGALOS.md).
 
-Publicado por outras pessoas:
+Publicado por terceiros:
 
 | Placa | Build | tok/s |
 |---|---|---|
@@ -62,6 +62,8 @@ Publicado por outras pessoas:
 | RTX 3080 de notebook, 16 GB, 32 GB de RAM | Gyro-M | 60 a 70 |
 | RTX 5060 Ti 16 GB, x8, Strata 0.2.42, 64K | IQ3_S | 83,9 |
 | RTX 4070 Ti Super 16 GB, PCIe 3.0 x8, Strata 0.2.42, 64K | IQ3_S | 56,2 |
+
+As duas últimas linhas são do [próprio Strata](https://github.com/Niko1221/Strata/releases/tag/v0.2.42), com speculative decoding. Sem ele, a 5060 Ti fez 72,3. As notas não informam processador, RAM nem sistema do teste, então não conte com 83,9 neste PC.
 
 ## Requisitos
 
@@ -238,6 +240,7 @@ docker build -t basalt-abliter8:0.10.0 basalt/
 | Sintoma | O que fazer |
 |---|---|
 | Lento e com o SSD trabalhando sem parar | Falta RAM. Feche programas, use `-StopWsl` no Windows ou desça para o `GSQ-RCO-IQ3_XXS` |
+| Falta RAM dentro do WSL2, mesmo com 32 GB no PC | Por padrão, o WSL2 só enxerga [metade da RAM](https://learn.microsoft.com/windows/wsl/wsl-config). Rode direto no Windows ou no Linux, ou aumente `memory` no `.wslconfig` |
 | PC Windows com 32 GB lendo do SSD mesmo com RAM livre | Bug anterior à 0.2.44 ([relato](https://github.com/Niko1221/Strata/pull/11643)). Atualize com `strata update` |
 | Gyro: a compilação ou o teste do motor falha | Guarde o log (`~/.local/share/nemochonk/unit-test.log`) e use o IQ3_S |
 | Gyro: fica mais lento com o MTP | `NC_DRAFT=off` em `~/.config/nemochonk.env` e `start.sh --restart` |

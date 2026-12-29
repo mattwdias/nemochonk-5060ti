@@ -2,7 +2,7 @@
 
 O **Gyro-M** (27,4 GB) é a opção experimental deste repositório; o padrão é o IQ3_S. Há um modo para 16 GB e outro para 32 GB de RAM, e o script escolhe pela memória instalada.
 
-> **Nada aqui foi medido neste PC.** As contas de RAM vêm do código do motor. O [fork do Strata](https://github.com/grogroningem-code/Strata) é experimental, e não achamos teste publicado em RTX 50.
+> **Só o modo de 16 GB foi medido neste PC**, e no WSL2: [resultados](#medido-neste-pc). O de 32 GB, ainda não. As contas de RAM vêm do código do motor. O [fork do Strata](https://github.com/grogroningem-code/Strata) é experimental, e não achamos teste publicado em RTX 50.
 
 ## Os dois modos
 
@@ -24,7 +24,9 @@ O **Gyro-M** (27,4 GB) é a opção experimental deste repositório; o padrão �
 
 ## 1. Preparar
 
-Instale o **Ubuntu Server 24.04 no SSD** ([passos 1 e 2 do README](README.md#passo-a-passo-ubuntu-server-2404)). Não funciona no WSL2 nem direto do pendrive. Deixe pelo menos 40 GB livres.
+Instale o **Ubuntu Server 24.04 no SSD** ([passos 1 e 2 do README](README.md#passo-a-passo-ubuntu-server-2404)). Não rode direto do pendrive. Deixe pelo menos 40 GB livres.
+
+**WSL2:** o motor funciona nele, e foi assim que medimos, mas sem o `install.sh`, que para ao detectar o WSL2. Também não é o ideal, porque o Windows divide a RAM com ele e, por padrão, só libera metade.
 
 ## 2. Instalar (igual nos dois modos)
 
@@ -102,6 +104,18 @@ A API fica em `http://127.0.0.1:18080/v1` e **não tem chave**, então só atend
 ```bash
 ssh -N -L 18080:127.0.0.1:18080 usuario@IP-DO-PC
 ```
+
+## Medido neste PC
+
+Em 27/12/2026, no WSL2, com 16 GB de RAM e contexto de 256K:
+
+| Versão | Escrita | Leitura |
+|---|---|---|
+| Gyro-M | 10 a 16 tok/s | 2 a 13 tok/s em prompts curtos; 46 com 573 tokens |
+| Gyro-S, ajuste inicial | 19 a 28 tok/s | 149 tok/s com 2.580 tokens |
+| **Gyro-S, melhor ajuste** | **23 a 34 tok/s** | não anotada |
+
+**Com 16 GB, use o Gyro-S.** O limite foi a RAM: o modelo não coube na placa e na RAM juntas, e parte dele era lida do SSD. Os detalhes e a comparação com o Qwen4 e o Muse estão em [GARGALOS.md](GARGALOS.md#medições-de-27122026-wsl2-16-gb-de-ram).
 
 ## Voltar ao IQ3_S
 
